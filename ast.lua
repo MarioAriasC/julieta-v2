@@ -3,8 +3,9 @@ local cjson = require("cjson")
 local utils = require("utils")
 local ast = {}
 
+ast.ProgramType = 0
 function ast.Program(statements)
-	return { "Program", statements }
+	return { ast.ProgramType, statements }
 end
 
 local _className = 1
@@ -21,21 +22,24 @@ ast.programStatements = _program_statements
 
 local _identifier_value = 3
 
+ast.IdentifierType = 1
 function ast.Identifier(token, value)
-	return { "Identifier", token, value }
+	return { ast.IdentifierType, token, value }
 end
 
 ast.identifierValue = _identifier_value
 
+ast.IntegerLiteralType = 2
 function ast.IntegerLiteral(token, value)
-	return { "IntegerLiteral", token, value }
+	return { ast.IntegerLiteralType, token, value }
 end
 
 local _literal_value = 3
 ast.literalValue = _literal_value
 
+ast.BooleanLiteralType = 3
 function ast.BooleanLiteral(token, value)
-	return { "BooleanLiteral", token, value }
+	return { ast.BooleanLiteralType, token, value }
 end
 
 local _let_statement_name = 3
@@ -43,26 +47,30 @@ local _let_statement_value = 4
 ast.letStatementName = _let_statement_name
 ast.letStatementValue = _let_statement_value
 
+ast.LetStatementType = 4
 function ast.LetStatement(token, name, value)
-	return { "LetStatement", token, name, value }
+	return { ast.LetStatementType, token, name, value }
 end
 
+ast.ReturnStatementType = 5
 function ast.ReturnStatement(token, returnValue)
-	return { "ReturnStatement", token, returnValue }
+	return { ast.ReturnStatementType, token, returnValue }
 end
 
 local _retrun_statement_value = 3
 ast.returnStatementValue = _retrun_statement_value
 
+ast.ExpressionStatementType = 6
 function ast.ExpressionStatement(token, expression)
-	return { "ExpressionStatement", token, expression }
+	return { ast.ExpressionStatementType, token, expression }
 end
 
 local _expression = 3
 ast.expressionStatementExpression = _expression
 
+ast.PrefixExpressionType = 7
 function ast.PrefixExpression(token, operator, right)
-	return { "PrefixExpression", token, operator, right }
+	return { ast.PrefixExpressionType, token, operator, right }
 end
 
 local _prefix_operator = 3
@@ -71,8 +79,9 @@ local _prefix_right = 4
 ast.prefixExpressionOperator = _prefix_operator
 ast.prefixExpressionRight = _prefix_right
 
+ast.InfixExpressionType = 8
 function ast.InfixExpression(token, left, operator, right)
-	return { "InfixExpression", token, left, operator, right }
+	return { ast.InfixExpressionType, token, left, operator, right }
 end
 
 local _infix_left = 3
@@ -83,8 +92,9 @@ ast.infixExpressionLeft = _infix_left
 ast.infixExpressionOperator = _infix_operator
 ast.infixExpressionRight = _infix_right
 
+ast.CallExpressionType = 9
 function ast.CallExpression(token, expression, arguments)
-	return { "CallExpression", token, expression, arguments }
+	return { ast.CallExpressionType, token, expression, arguments }
 end
 
 local _call_expression = 3
@@ -93,15 +103,17 @@ local _call_arguments = 4
 ast.callExpressionExpression = _call_expression
 ast.callExpressionArguments = _call_arguments
 
+ast.ArrayLiteralType = 10
 function ast.ArrayLiteral(token, elements)
-	return { "ArrayLiteral", token, elements }
+	return { ast.ArrayLiteralType, token, elements }
 end
 
 local _array_elements = 3
 ast.arrayLiteralElements = _array_elements
 
+ast.IndexExpressionType = 11
 function ast.IndexExpression(token, left, index)
-	return { "IndexExpression", token, left, index }
+	return { ast.IndexExpressionType, token, left, index }
 end
 
 local _index_left = 3
@@ -110,16 +122,18 @@ local _index_index = 4
 ast.indexExpessionLeft = _index_left
 ast.indexExpessionIndex = _index_index
 
+ast.BlockStatementType = 12
 function ast.BlockStatement(token, statements)
-	return { "BlockStatement", token, statements }
+	return { ast.BlockStatementType, token, statements }
 end
 
 local _block_statements = 3
 
 ast.blokStatementStatements = _block_statements
 
+ast.IfExpressionType = 13
 function ast.IfExpression(token, condition, consequence, alternative)
-	return { "IfExpression", token, condition, consequence, alternative }
+	return { ast.IfExpressionType, token, condition, consequence, alternative }
 end
 
 local _if_condition = 3
@@ -130,8 +144,9 @@ ast.ifExpressionCondition = _if_condition
 ast.ifExpressionConsequence = _if_consequence
 ast.ifExpressionAlternative = _if_alternative
 
+ast.FunctionLiteralType = 14
 function ast.FunctionLiteral(token, parameters, body)
-	return { "FunctionLiteral", token, parameters, body }
+	return { ast.FunctionLiteralType, token, parameters, body }
 end
 
 local _function_parameters = 3
@@ -140,12 +155,14 @@ local _function_body = 4
 ast.functionLiteralParameters = _function_parameters
 ast.functionLiteralBody = _function_body
 
+ast.StringLiteralType = 15
 function ast.StringLiteral(token, value)
-	return { "StringLiteral", token, value }
+	return { ast.StringLiteralType, token, value }
 end
 
+ast.HashLiteralType = 16
 function ast.HashLiteral(token, entries)
-	return { "HashLiteral", token, entries }
+	return { ast.HashLiteralType, token, entries }
 end
 
 local _hash_entries = 3
@@ -154,32 +171,36 @@ ast.hashLiteralEntries = _hash_entries
 function ast.toString(instance)
 	-- print(cjson.encode(instance))
 	local className = instance[_className]
-	if className == "IntegerLiteral" or className == "BooleanLiteral" or className == "StringLiteral" then
+	if
+		className == ast.IntegerLiteralType
+		or className == ast.BooleanLiteralType
+		or className == ast.StringLiteralType
+	then
 		return instance[_token][tokens.literal]
-	elseif className == "Identifier" then
+	elseif className == ast.IdentifierType then
 		return instance[_identifier_value]
-	elseif className == "ExpressionStatement" then
+	elseif className == ast.ExpressionStatementType then
 		return ast.toString(instance[_expression])
-	elseif className == "PrefixExpression" then
+	elseif className == ast.PrefixExpressionType then
 		return string.format("(%s%s)", instance[_prefix_operator], ast.toString(instance[_prefix_right]))
-	elseif className == "Program" then
+	elseif className == ast.ProgramType then
 		return table.concat(utils.map(instance[_program_statements], ast.toString), "")
-	elseif className == "InfixExpression" then
+	elseif className == ast.InfixExpressionType then
 		return string.format(
 			"(%s %s %s)",
 			ast.toString(instance[_infix_left]),
 			instance[_infix_operator],
 			ast.toString(instance[_infix_right])
 		)
-	elseif className == "CallExpression" then
+	elseif className == ast.CallExpressionType then
 		return string.format(
 			"%s(%s)",
 			ast.toString(instance[_call_expression]),
 			table.concat(utils.map(instance[_call_arguments], ast.toString), ", ")
 		)
-	elseif className == "ArrayLiteral" then
+	elseif className == ast.ArrayLiteralType then
 		return string.format("[%s]", table.concat(utils.map(instance[_array_elements], ast.toString), ", "))
-	elseif className == "IndexExpression" then
+	elseif className == ast.IndexExpressionType then
 		return string.format("(%s[%s])", ast.toString(instance[_index_left]), ast.toString(instance[_index_index]))
 	else
 		error(string.format("toString not implemented for type %s", className))
