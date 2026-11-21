@@ -20,9 +20,17 @@ local function ifNotError(obj, body)
 	return body(obj)
 end
 
+local function toMBoolean(value)
+	if value then
+		return ob.M_TRUE
+	end
+	return ob.M_FALSE
+end
+
 local function _eval(node, env)
 	-- print(cjson.encode(node))
 	local classType = node[ast.classType]
+	-- print(ast.classNames[classType])
 	if classType == ast.IdentifierType then
 		return nil
 	end
@@ -49,16 +57,16 @@ local function _eval(node, env)
 						return ob.MInteger(leftValue / rightValue)
 					end
 					if operator == "<" then
-						return toMBoolean(left < right)
+						return toMBoolean(leftValue < rightValue)
 					end
 					if operator == ">" then
-						return toMBoolean(left > right)
+						return toMBoolean(leftValue > rightValue)
 					end
 					if operator == "==" then
-						return toMBoolean(left == right)
+						return toMBoolean(leftValue == rightValue)
 					end
 					if operator == "!=" then
-						return toMBoolean(left ~= right)
+						return toMBoolean(leftValue ~= rightValue)
 					end
 					return MError({
 						message = string.format("unknown operator: %s %s %s", "MInteger", operator, "MInteger"),
@@ -99,16 +107,16 @@ local function _eval(node, env)
 				return nil
 			end
 			if operator == "!" then
-				if right == M_TRUE then
-					return M_FALSE
+				if right == ob.M_TRUE then
+					return ob.M_FALSE
 				end
-				if right == M_FALSE then
-					return M_TRUE
+				if right == ob.M_FALSE then
+					return ob.M_TRUE
 				end
-				if right == M_NULL then
-					return M_TRUE
+				if right == ob.M_NULL then
+					return ob.M_TRUE
 				end
-				return M_FALSE
+				return ob.M_FALSE
 			end
 			if operator == "-" then
 				if right[ob.classType] == ob.MIntegerType then
@@ -118,6 +126,9 @@ local function _eval(node, env)
 			end
 			return MError({ message = string.format("Unknown operator : %s%s", operator, right.className) })
 		end)
+	end
+	if classType == ast.BooleanLiteralType then
+		return toMBoolean(node[ast.literalValue])
 	end
 	return nil
 end

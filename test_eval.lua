@@ -2,7 +2,7 @@ require("busted.runner")()
 local ut = require("utilstest")
 local cjson = require("cjson")
 local _eval = require("eval")
-local objects = require("objects")
+local ob = require("objects")
 
 describe("eval", function()
 	describe("should evaluate", function()
@@ -13,14 +13,14 @@ describe("eval", function()
 
 		local function assertIntegerObject(evaluated, expected)
 			-- print(cjson.encode(evaluated))
-			if evaluated[objects.classType] == objects.MIntegerType then
-				assert.are.same(expected, evaluated[objects.integerValue])
+			if evaluated[ob.classType] == ob.MIntegerType then
+				assert.are.same(expected, evaluated[ob.integerValue])
 			else
 				error(
 					string.format(
 						"obj is not MInteger, got %s, %s",
-						objects.classNames[evaluated[objects.classType]],
-						objects.toString(evaluated)
+						ob.classNames[evaluated[ob.classType]],
+						ob.toString(evaluated)
 					)
 				)
 			end
@@ -29,6 +29,21 @@ describe("eval", function()
 		local function assertInteger(input, expected)
 			local evaluated = eval(input)
 			assertIntegerObject(evaluated, expected)
+		end
+
+		local function assertBoolean(input, expected)
+			local evaluated = eval(input)
+			if evaluated[ob.classType] == ob.MBooleanType then
+				assert.are.same(expected, evaluated[ob.booleanValue])
+			else
+				error(
+					string.format(
+						"obj is not MBoolean, got %s, %s",
+						ob.classNames[evaluated[ob.classType]],
+						ob.toString(evaluated)
+					)
+				)
+			end
 		end
 
 		it("integer expressions", function()
@@ -51,6 +66,33 @@ describe("eval", function()
 			}
 			ut.forEachTests(tests, 2, function(input, expected)
 				assertInteger(input, expected)
+			end)
+		end)
+		it("boolean expression", function()
+			local tests = {
+				{ "true", true },
+				{ "false", false },
+				{ "1 < 2", true },
+				{ "1 > 2", false },
+				{ "1 < 1", false },
+				{ "1 > 1", false },
+				{ "1 == 1", true },
+				{ "1 != 1", false },
+				{ "1 == 2", false },
+				{ "1 != 2", true },
+				{ "true == true", true },
+				{ "false == false", true },
+				{ "true == false", false },
+				{ "true != false", true },
+				{ "false != true", true },
+				{ "(1 < 2) == true", true },
+				{ "(1 < 2) == false", false },
+				{ "(1 > 2) == true", false },
+				{ "(1 > 2) == false", true },
+			}
+			ut.forEachTests(tests, 2, function(input, expected)
+				-- print(string.format("input = %s", input))
+				assertBoolean(input, expected)
 			end)
 		end)
 	end)
