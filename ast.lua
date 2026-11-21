@@ -1,5 +1,4 @@
 local tokens = require("tokens")
-local cjson = require("cjson")
 local utils = require("utils")
 local ast = {}
 
@@ -10,7 +9,7 @@ end
 
 local _className = 1
 
-ast.className = _className
+ast.classType = _className
 
 local _token = 2
 

@@ -48,11 +48,11 @@ describe("A parser", function()
 			local program = ut.createProgram(input)
 			ut.countStatements(1, program, assert)
 			local expression = ut.getExpression(program)
-			if expression[ast.className] == ast.IntegerLiteralType then
+			if expression[ast.classType] == ast.IntegerLiteralType then
 				assert.are.same(5, expression[ast.literalValue])
 				assert.are.same("5", expression[ast.token][tokens.literal])
 			else
-				error(string.format("statement.expression not IntegerLiteral. got=%s", tostring(statement)))
+				error(string.format("statement.expression not IntegerLiteral. got=%s", ast.toString(expression)))
 			end
 		end)
 		it("prefix expression", function()
