@@ -46,6 +46,10 @@ describe("eval", function()
 			end
 		end
 
+		local function assertNilObject(evaluated)
+			assert.are.same(ob.M_NULL, evaluated)
+		end
+
 		it("integer expressions", function()
 			local tests = {
 				{ "5", 5 },
@@ -93,6 +97,84 @@ describe("eval", function()
 			ut.forEachTests(tests, 2, function(input, expected)
 				-- print(string.format("input = %s", input))
 				assertBoolean(input, expected)
+			end)
+		end)
+		it("bang operator", function()
+			local tests = {
+				{ "!true", false },
+				{ "!false", true },
+				{ "!5", false },
+				{ "!!true", true },
+				{ "!!false", false },
+				{ "!!5", true },
+			}
+			ut.forEachTests(tests, 2, function(input, expected)
+				assertBoolean(input, expected)
+			end)
+		end)
+		it("if else expression", function()
+			local tests = {
+				{ "if (true) { 10 }", 10 },
+				{ "if (false) { 10 }", nil },
+				{ "if (1) { 10 }", 10 },
+				{ "if (1 < 2) { 10 }", 10 },
+				{ "if (1 > 2) { 10 }", nil },
+				{ "if (1 > 2) { 10 } else { 20 }", 20 },
+				{ "if (1 < 2) { 10 } else { 20 }", 10 },
+			}
+			ut.forEachTests(tests, 2, function(input, expected)
+				-- print(string.format("input = %s", input))
+				local evaluated = eval(input)
+				if expected == nil then
+					assertNilObject(evaluated)
+				else
+					assertIntegerObject(evaluated, expected)
+				end
+			end)
+		end)
+		it("return statements", function()
+			local tests = {
+				{ "return 10;", 10 },
+				{ "return 10; 9;", 10 },
+				{ "return 2 * 5; 9;", 10 },
+				{ "9; return 2 * 5; 9;", 10 },
+				{
+					[[
+                      if (10 > 1) {
+            if (10 > 1) {
+            return 10;
+            }
+
+            return 1;
+            }
+                    ]],
+					10,
+				},
+				{
+					[[let f = fn(x) {
+                return x;
+                x + 10;
+
+            };
+            f(10);
+            ]],
+					10,
+				},
+				{
+					[[let f = fn(x) {
+            let
+            result = x + 10;
+            return result;
+            return 10;
+            };
+            f(10);
+            ]],
+					20,
+				},
+			}
+			ut.forEachTests(tests, 2, function(input, expected)
+				-- print(string.format("input = %s", input))
+				assertInteger(input, expected)
 			end)
 		end)
 	end)

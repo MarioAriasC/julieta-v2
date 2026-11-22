@@ -1,6 +1,7 @@
 local ast = require("ast")
 local ob = require("objects")
 local cjson = require("cjson")
+local utils = require("utils")
 local eval = {}
 
 local _eval_store = 1
@@ -11,6 +12,23 @@ end
 
 function eval.EnvironmentWithOuter(outer)
 	return { {}, outer }
+end
+
+local function envSet(env, key, value)
+	env[_eval_store][key] = value
+end
+
+local function envGet(env, key)
+	-- print(string.format("env = %s", cjson.encode(env)))
+	local obj = env[_eval_store][key]
+	if obj ~= nil then
+		return obj
+	end
+	local outer = env[_eval_outer]
+	if outer ~= nil then
+		return envGet(outer, key)
+	end
+	return obj
 end
 
 local function ifNotError(obj, body)
@@ -27,12 +45,51 @@ local function toMBoolean(value)
 	return ob.M_FALSE
 end
 
-local function _eval(node, env)
+local function isTruthy(obj)
+	if obj[ob.classType] == ob.MBooleanType then
+		return obj[ob.booleanValue]
+	end
+	if obj == ob.M_NULL then
+		return false
+	end
+	return true
+end
+
+local function isError(obj)
+	return obj[ob.classType] == ob.MErrorType
+end
+
+-- forward declaration
+local _eval
+
+local function evalExpressions(arguments, env)
+	local args = {}
+	for i = 1, #arguments do
+		local evaluated = _eval(arguments[i], env)
+		if isError(evaluated) then
+			return { evaluated }
+		end
+		table.insert(args, evaluated)
+	end
+	return args
+end
+
+_eval = function(node, env)
 	-- print(cjson.encode(node))
 	local classType = node[ast.classType]
 	-- print(ast.classNames[classType])
 	if classType == ast.IdentifierType then
-		return nil
+		local identifier = node[ast.identifierValue]
+
+		local value = envGet(env, identifier)
+		if value ~= nil then
+			return value
+		end
+		local builtin = BUILTINS[identifier]
+		if builtin ~= nil then
+			return builtin
+		end
+		return MError({ message = string.format("identifier not found: %s", identifier) })
 	end
 	if classType == ast.IntegerLiteralType then
 		return ob.MInteger(node[ast.literalValue])
@@ -97,8 +154,62 @@ local function _eval(node, env)
 			end)
 		end)
 	end
+	if classType == ast.BlockStatementType then
+		local result
+		for i = 1, #node[ast.blokStatementStatements] do
+			result = _eval(node[ast.blokStatementStatements][i], env)
+			local restultType = result[ast.classType]
+			if restultType == ob.MReturnValueType or restultType == ob.MErrorType then
+				return result
+			end
+		end
+		return result
+	end
 	if classType == ast.ExpressionStatementType then
 		return _eval(node[ast.expressionStatementExpression], env)
+	end
+	if classType == ast.IfExpressionType then
+		return ifNotError(_eval(node[ast.ifExpressionCondition], env), function(condition)
+			if isTruthy(condition) then
+				return _eval(node[ast.ifExpressionConsequence], env)
+			end
+			if node[ast.ifExpressionAlternative] ~= nil then
+				return _eval(node[ast.ifExpressionAlternative], env)
+			end
+			return ob.M_NULL
+		end)
+	end
+	if classType == ast.CallExpressionType then
+		return ifNotError(_eval(node[ast.callExpressionExpression], env), function(fn)
+			local args = evalExpressions(node[ast.callExpressionArguments], env)
+			if #args == 1 and isError(args[1]) then
+				return args[1]
+			end
+			if fn[ob.classType] == ob.MFunctionType then
+				local extendEnv = eval.EnvironmentWithOuter(fn[ob.functionEnv])
+				utils.forEachIndexed(fn[ob.functionParameters], function(i, identifier)
+					envSet(extendEnv, identifier[ast.identifierValue], args[i])
+				end)
+				local evaluated = _eval(fn[ob.functionBody], extendEnv)
+				if evaluated[ob.classType] == ob.MReturnValueType then
+					return evaluated[ob.returnValue]
+				end
+				return evaluated
+			end
+			if fn.className == "MBuiltinFunction" then
+				local result = fn.fn(args)
+				if result == nil then
+					return M_NULL
+				end
+				return result
+			end
+			return MError({ message = string.format("not a function: %s", fn.className) })
+		end)
+	end
+	if classType == ast.ReturnStatementType then
+		return ifNotError(_eval(node[ast.returnStatementValue], env), function(value)
+			return ob.MReturnValue(value)
+		end)
 	end
 	if classType == ast.PrefixExpressionType then
 		return ifNotError(_eval(node[ast.prefixExpressionRight], env), function(right)
@@ -130,6 +241,15 @@ local function _eval(node, env)
 	if classType == ast.BooleanLiteralType then
 		return toMBoolean(node[ast.literalValue])
 	end
+	if classType == ast.LetStatementType then
+		return ifNotError(_eval(node[ast.letStatementValue], env), function(value)
+			envSet(env, node[ast.letStatementName][ast.literalValue], value)
+			return value
+		end)
+	end
+	if classType == ast.FunctionLiteralType then
+		return ob.MFunction(node[ast.functionLiteralParameters], node[ast.functionLiteralBody], env)
+	end
 	return nil
 end
 
@@ -138,10 +258,10 @@ function eval.eval(program, env)
 	local statements = program[ast.programStatements]
 	for i = 1, #statements do
 		result = _eval(statements[i], env)
-		if result.className == "MReturnValue" then
-			return result.value
+		if result[ob.classType] == ob.MReturnValueType then
+			return result[ob.returnValue]
 		end
-		if result.className == "MError" then
+		if result[ob.classType] == ob.MErrorType then
 			return result
 		end
 	end
