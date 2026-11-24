@@ -177,5 +177,49 @@ describe("eval", function()
 				assertInteger(input, expected)
 			end)
 		end)
+		it("error handling", function()
+			local tests = {
+				{ "5 + true;", "type mismatch: MInteger + MBoolean" },
+				{ "5 + true; 5;", "type mismatch: MInteger + MBoolean" },
+				{ "-true", "unknown operator: -MBoolean" },
+				{ "true + false;", "unknown operator: MBoolean + MBoolean" },
+				{ "true + false + true + false;", "unknown operator: MBoolean + MBoolean" },
+				{ "5; true + false; 5", "unknown operator: MBoolean + MBoolean" },
+				{ "if (10 > 1) { true + false; }", "unknown operator: MBoolean + MBoolean" },
+				{
+					[[
+            if (10 > 1) {
+            if (10 > 1) {
+            return true + false;
+            }
+
+            return 1;}]],
+					"unknown operator: MBoolean + MBoolean",
+				},
+				{ "foobar", "identifier not found: foobar" },
+				{ '("Hello" - "World")', "unknown operator: MString - MString" },
+				{ '{"name": "Monkey"}[fn(x) {x}];', "unusable as a hash key: MFunction" },
+			}
+			ut.forEachTests(tests, 2, function(input, expected)
+				local error = eval(input)
+				assert.are.same(expected, error[ob.errorMessage])
+			end)
+		end)
+		-- it("recursive fibonacci", function()
+		-- 	local input = [[let fibonacci = fn(x) {
+		--       	if (x == 0) {
+		--       		return 0;
+		--       	} else {
+		--       		if (x == 1) {
+		--       			return 1;
+		--       		} else {
+		--       			fibonacci(x - 1) + fibonacci(x - 2);
+		--       		}
+		--       	}
+		--       };
+		--       fibonacci(15);]]
+		-- 	local evaluated = eval(input)
+		-- 	assertIntegerObject(evaluated, 610)
+		-- end)
 	end)
 end)

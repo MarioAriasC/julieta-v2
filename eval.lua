@@ -1,6 +1,5 @@
 local ast = require("ast")
 local ob = require("objects")
-local cjson = require("cjson")
 local utils = require("utils")
 local eval = {}
 
@@ -85,11 +84,11 @@ _eval = function(node, env)
 		if value ~= nil then
 			return value
 		end
-		local builtin = BUILTINS[identifier]
+		local builtin = ob.builtins[identifier]
 		if builtin ~= nil then
 			return builtin
 		end
-		return MError({ message = string.format("identifier not found: %s", identifier) })
+		return ob.MError(string.format("identifier not found: %s", identifier))
 	end
 	if classType == ast.IntegerLiteralType then
 		return ob.MInteger(node[ast.literalValue])
@@ -98,7 +97,9 @@ _eval = function(node, env)
 		return ifNotError(_eval(node[ast.infixExpressionLeft], env), function(left)
 			return ifNotError(_eval(node[ast.infixExpressionRight], env), function(right)
 				local operator = node[ast.infixExpressionOperator]
-				if left[ob.classType] == ob.MIntegerType and right[ob.classType] == ob.MIntegerType then
+				local leftType = left[ob.classType]
+				local rightType = right[ob.classType]
+				if leftType == ob.MIntegerType and rightType == ob.MIntegerType then
 					local leftValue = left[ob.integerValue]
 					local rightValue = right[ob.integerValue]
 					if operator == "+" then
@@ -125,9 +126,7 @@ _eval = function(node, env)
 					if operator == "!=" then
 						return toMBoolean(leftValue ~= rightValue)
 					end
-					return MError({
-						message = string.format("unknown operator: %s %s %s", "MInteger", operator, "MInteger"),
-					})
+					return ob.MError(string.format("unknown operator: %s %s %s", "MInteger", operator, "MInteger"))
 				end
 				if operator == "==" then
 					return toMBoolean(left == right)
@@ -135,13 +134,28 @@ _eval = function(node, env)
 				if operator == "!=" then
 					return toMBoolean(left ~= right)
 				end
-				if left.className ~= right.className then
-					return MError({
-						message = string.format("type mismatch: %s %s %s", left.className, operator, right.className),
-					})
+				if leftType ~= rightType then
+					return ob.MError(
+						string.format(
+							"type mismatch: %s %s %s",
+							ob.classNames[leftType],
+							operator,
+							ob.classNames[rightType]
+						)
+					)
 				end
-				if left.className == "MString" and right.className == "MString" then
-					return evalStringInfixExpression(operator, left, right)
+				if leftType == ob.MStringType and rightType == ob.MStringType then
+					if operator == "+" then
+						return ob.MString(left[ob.stringValue] .. right[ob.stringValue])
+					end
+					return ob.MError(
+						string.format(
+							"unknown operator: %s %s %s",
+							ob.classNames[leftType],
+							operator,
+							ob.classNames[rightType]
+						)
+					)
 				end
 				return ob.MError(
 					string.format(
@@ -233,9 +247,9 @@ _eval = function(node, env)
 				if right[ob.classType] == ob.MIntegerType then
 					return ob.MInteger(-right[ob.integerValue])
 				end
-				return MError({ message = string.format("unknown operator: -%s", right.className) })
+				return ob.MError(string.format("unknown operator: -%s", ob.classNames[right[ob.classType]]))
 			end
-			return MError({ message = string.format("Unknown operator : %s%s", operator, right.className) })
+			return ob.MError(string.format("Unknown operator : %s%s", operator, right.className))
 		end)
 	end
 	if classType == ast.BooleanLiteralType then
@@ -249,6 +263,55 @@ _eval = function(node, env)
 	end
 	if classType == ast.FunctionLiteralType then
 		return ob.MFunction(node[ast.functionLiteralParameters], node[ast.functionLiteralBody], env)
+	end
+	if classType == ast.StringLiteralType then
+		return ob.MString(node[ast.literalValue])
+	end
+	if classType == ast.IndexExpressionType then
+		local left = _eval(node[ast.indexExpessionLeft], env)
+		if isError(left) then
+			return left
+		end
+
+		local index = _eval(node[ast.indexExpessionIndex], env)
+		if isError(index) then
+			return index
+		end
+		local leftType = left[ob.classType]
+		if leftType == ob.MArrayType and index[ob.classType] == ob.MIntegerType then
+			return evalArrayIndexExpression(left.elements, index.value)
+		end
+		if leftType == ob.MHashType then
+			if ob.isHashable(index) then
+				local entry = entries[tostring(index:hashKey())]
+				if entry == nil then
+					return M_NULL
+				end
+				return entry.value
+			end
+			return ob.MError(string.format("unusable as a hash key: %s", ob.classNames[index[ob.classType]]))
+		end
+		return ob.MError(string.format("index operator not supported: %s", ob.classNames[leftType]))
+	end
+	if classType == ast.HashLiteralType then
+		local hashPairs = node[ast.hashLiteralEntries]
+		local p = {}
+		for keyNode, valueNode in pairs(hashPairs) do
+			local key = _eval(keyNode, env)
+			if isError(key) then
+				return key
+			end
+			if ob.isHashable(key) then
+				local value = _eval(valueNode, env)
+				if isError(value) then
+					return value
+				end
+				p[ob.toString(ob.hashKey(key))] = ob.HashPair(key, value)
+			else
+				return MError({ message = string.format("unusable as hash key: %s", key.className) })
+			end
+		end
+		return ob.MHash(p)
 	end
 	return nil
 end
