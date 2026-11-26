@@ -1,7 +1,7 @@
 local ut = require("utilstest")
 local ast = require("ast")
 local utils = require("utils")
-local tokens = require("tokens")
+require("tokens")
 require("busted.runner")()
 
 describe("A parser", function()
@@ -31,7 +31,7 @@ describe("A parser", function()
 				local program = ut.createProgram(input)
 				ut.countStatements(1, program, assert)
 				local statement = program[ast.programStatements][1]
-				assert.are.same("return", statement[ast.token][tokens.literal])
+				assert.are.same("return", statement[ast.token][T_literal])
 				ut.assertLiteralExpression(statement[ast.returnStatementValue], expectedIdentifier, assert)
 			end)
 		end)
@@ -41,7 +41,7 @@ describe("A parser", function()
 			ut.countStatements(1, program, assert)
 			local identifier = ut.getExpression(program)
 			assert.are.same("foobar", identifier[ast.identifierValue])
-			assert.are.same("foobar", identifier[ast.token][tokens.literal])
+			assert.are.same("foobar", identifier[ast.token][T_literal])
 		end)
 		it("integer literals", function()
 			local input = "5;"
@@ -50,7 +50,7 @@ describe("A parser", function()
 			local expression = ut.getExpression(program)
 			if expression[ast.classType] == ast.IntegerLiteralType then
 				assert.are.same(5, expression[ast.literalValue])
-				assert.are.same("5", expression[ast.token][tokens.literal])
+				assert.are.same("5", expression[ast.token][T_literal])
 			else
 				error(string.format("statement.expression not IntegerLiteral. got=%s", ast.toString(expression)))
 			end

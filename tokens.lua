@@ -1,81 +1,76 @@
-local tokens = {}
-
-tokens.ILLEGAL = "ILLEGAL"
-tokens.EOF = "EOF"
-tokens.ASSIGN = "="
-tokens.EQ = "=="
-tokens.NOT_EQ = "!="
-tokens.IDENT = "IDENT"
-tokens.INT = "INT"
-tokens.PLUS = "+"
-tokens.COMMA = ","
-tokens.SEMICOLON = ";"
-tokens.COLON = ":"
-tokens.MINUS = "-"
-tokens.BANG = "!"
-tokens.SLASH = "/"
-tokens.ASTERISK = "*"
-tokens.LT = "<"
-tokens.GT = ">"
-tokens.LPAREN = "("
-tokens.RPAREN = ")"
-tokens.LBRACE = "{"
-tokens.RBRACE = "}"
-tokens.LBRACKET = "["
-tokens.RBRACKET = "]"
-tokens.FUNCTION = "FUNCTION"
-tokens.LET = "LET"
-tokens.TRUE = "TRUE"
-tokens.FALSE = "FALSE"
-tokens.IF = "IF"
-tokens.ELSE = "ELSE"
-tokens.RETURN = "RETURN"
-tokens.STRING = "STRING"
+T_ILLEGAL = "ILLEGAL"
+T_EOF = "EOF"
+T_ASSIGN = "="
+T_EQ = "=="
+T_NOT_EQ = "!="
+T_IDENT = "IDENT"
+T_INT = "INT"
+T_PLUS = "+"
+T_COMMA = ","
+T_SEMICOLON = ";"
+T_COLON = ":"
+T_MINUS = "-"
+T_BANG = "!"
+T_SLASH = "/"
+T_ASTERISK = "*"
+T_LT = "<"
+T_GT = ">"
+T_LPAREN = "("
+T_RPAREN = ")"
+T_LBRACE = "{"
+T_RBRACE = "}"
+T_LBRACKET = "["
+T_RBRACKET = "]"
+T_FUNCTION = "FUNCTION"
+T_LET = "LET"
+T_TRUE = "TRUE"
+T_FALSE = "FALSE"
+T_IF = "IF"
+T_ELSE = "ELSE"
+T_RETURN = "RETURN"
+T_STRING = "STRING"
 
 local function keywords(name)
 	if name == "fn" then
-		return tokens.FUNCTION
+		return T_FUNCTION
 	end
 	if name == "let" then
-		return tokens.LET
+		return T_LET
 	end
 	if name == "true" then
-		return tokens.TRUE
+		return T_TRUE
 	end
 	if name == "false" then
-		return tokens.FALSE
+		return T_FALSE
 	end
 	if name == "if" then
-		return tokens.IF
+		return T_IF
 	end
 	if name == "else" then
-		return tokens.ELSE
+		return T_ELSE
 	end
 	if name == "return" then
-		return tokens.RETURN
+		return T_RETURN
 	end
 	return nil
 end
 
-function tokens.lookupIdent(name)
+function T_lookupIdent(name)
 	local reserved = keywords(name)
 	if reserved == nil then
-		return tokens.IDENT
+		return T_IDENT
 	end
 	return reserved
 end
 
-function tokens.Token(tokenType, literal)
+function T_Token(tokenType, literal)
 	return { tokenType, literal }
 end
-local _tokenType = 1
-tokens.tokenType = _tokenType
 
-local _literal = 2
-tokens.literal = _literal
+T_tokenType = 1
 
-function tokens.toString(token)
-	return string.format("Token(tokenType:%s, literal:'%s')", token[_tokenType], token[_literal])
+T_literal = 2
+
+function T_toString(token)
+	return string.format("Token(tokenType:%s, literal:'%s')", token[T_tokenType], token[T_literal])
 end
-
-return tokens

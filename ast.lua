@@ -1,4 +1,4 @@
-local tokens = require("tokens")
+require("tokens")
 local utils = require("utils")
 local ast = {}
 
@@ -196,7 +196,7 @@ function ast.toString(instance)
 		or classType == ast.BooleanLiteralType
 		or classType == ast.StringLiteralType
 	then
-		return instance[_token][tokens.literal]
+		return instance[_token][T_literal]
 	elseif classType == ast.IdentifierType then
 		return instance[_identifier_value]
 	elseif classType == ast.ExpressionStatementType then

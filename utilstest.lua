@@ -2,7 +2,7 @@ local utils = require("utils")
 local _lexer = require("lexer")
 local _parser = require("parser")
 local ast = require("ast")
-local tokens = require("tokens")
+require("tokens")
 require("busted.runner")
 
 local utiltests = {}
@@ -44,9 +44,9 @@ function utiltests.forEachTests(tests, parameterSize, body)
 end
 
 function utiltests.assertLetStatement(statement, expectedIdentifier, assert)
-	assert.are.same("let", statement[ast.token][tokens.literal])
+	assert.are.same("let", statement[ast.token][T_literal])
 	assert.are.same(expectedIdentifier, statement[ast.letStatementName][ast.literalValue])
-	assert.are.same(expectedIdentifier, statement[ast.letStatementName][ast.token][tokens.literal])
+	assert.are.same(expectedIdentifier, statement[ast.letStatementName][ast.token][T_literal])
 end
 
 function utiltests.assertLiteralExpression(value, expectedValue, assert)
@@ -65,7 +65,7 @@ end
 
 local function assertLiteral(expression, expectedValue, assert)
 	assert.are.same(expectedValue, expression[ast.literalValue])
-	assert.are.same(tostring(expectedValue), expression[ast.token][tokens.literal])
+	assert.are.same(tostring(expectedValue), expression[ast.token][T_literal])
 end
 
 utiltests.assertIntegerLiteral = assertLiteral

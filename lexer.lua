@@ -1,4 +1,4 @@
-local tokens = require("tokens")
+require("tokens")
 local utils = require("utils")
 
 local function isIdentifier(char)
@@ -49,7 +49,7 @@ local function skipWhitespace(l)
 end
 
 local function token(l, tokenType)
-	return tokens.Token(tokenType, l[_ch])
+	return T_Token(tokenType, l[_ch])
 end
 
 local function readValue(l, predicate)
@@ -94,7 +94,7 @@ function _lexer.nextToken(lexer)
 		end
 		local currentChar = lexer[_ch]
 		readChar(lexer)
-		return tokens.Token(
+		return T_Token(
 			twoChar,
 			utils.ternary(
 				duplicateChar,
@@ -108,43 +108,43 @@ function _lexer.nextToken(lexer)
 	local r = nil
 
 	if lexer[_ch] == "=" then
-		r = endsWithEqual(tokens.ASSIGN, tokens.EQ, true)
+		r = endsWithEqual(T_ASSIGN, T_EQ, true)
 	elseif lexer[_ch] == ";" then
-		r = token(lexer, tokens.SEMICOLON)
+		r = token(lexer, T_SEMICOLON)
 	elseif lexer[_ch] == ":" then
-		r = token(lexer, tokens.COLON)
+		r = token(lexer, T_COLON)
 	elseif lexer[_ch] == "," then
-		r = token(lexer, tokens.COMMA)
+		r = token(lexer, T_COMMA)
 	elseif lexer[_ch] == "(" then
-		r = token(lexer, tokens.LPAREN)
+		r = token(lexer, T_LPAREN)
 	elseif lexer[_ch] == ")" then
-		r = token(lexer, tokens.RPAREN)
+		r = token(lexer, T_RPAREN)
 	elseif lexer[_ch] == "{" then
-		r = token(lexer, tokens.LBRACE)
+		r = token(lexer, T_LBRACE)
 	elseif lexer[_ch] == "}" then
-		r = token(lexer, tokens.RBRACE)
+		r = token(lexer, T_RBRACE)
 	elseif lexer[_ch] == "[" then
-		r = token(lexer, tokens.LBRACKET)
+		r = token(lexer, T_LBRACKET)
 	elseif lexer[_ch] == "]" then
-		r = token(lexer, tokens.RBRACKET)
+		r = token(lexer, T_RBRACKET)
 	elseif lexer[_ch] == "+" then
-		r = token(lexer, tokens.PLUS)
+		r = token(lexer, T_PLUS)
 	elseif lexer[_ch] == "-" then
-		r = token(lexer, tokens.MINUS)
+		r = token(lexer, T_MINUS)
 	elseif lexer[_ch] == "*" then
-		r = token(lexer, tokens.ASTERISK)
+		r = token(lexer, T_ASTERISK)
 	elseif lexer[_ch] == "/" then
-		r = token(lexer, tokens.SLASH)
+		r = token(lexer, T_SLASH)
 	elseif lexer[_ch] == ">" then
-		r = token(lexer, tokens.GT)
+		r = token(lexer, T_GT)
 	elseif lexer[_ch] == "<" then
-		r = token(lexer, tokens.LT)
+		r = token(lexer, T_LT)
 	elseif lexer[_ch] == "!" then
-		r = endsWithEqual(tokens.BANG, tokens.NOT_EQ, false)
+		r = endsWithEqual(T_BANG, T_NOT_EQ, false)
 	elseif lexer[_ch] == '"' then
-		r = tokens.Token(tokens.STRING, readString(lexer))
+		r = T_Token(T_STRING, readString(lexer))
 	elseif lexer[_ch] == _ZERO then
-		r = tokens.Token(tokens.EOF, _ZERO)
+		r = T_Token(T_EOF, _ZERO)
 	end
 
 	if r ~= nil then
@@ -154,14 +154,14 @@ function _lexer.nextToken(lexer)
 
 	if isIdentifier(lexer[_ch]) then
 		local identifier = readIdentifer(lexer)
-		return tokens.Token(tokens.lookupIdent(identifier), identifier)
+		return T_Token(T_lookupIdent(identifier), identifier)
 	end
 
 	if isDigit(lexer[_ch]) then
-		return tokens.Token(tokens.INT, readNumber(lexer))
+		return T_Token(T_INT, readNumber(lexer))
 	end
 
-	return tokens.Token(tokens.ILLEGAL, lexer[_ch])
+	return T_Token(T_ILLEGAL, lexer[_ch])
 end
 
 return _lexer
