@@ -1,4 +1,4 @@
-local ast = require("ast")
+require("ast")
 local ob = require("objects")
 local utils = require("utils")
 local eval = {}
@@ -46,48 +46,6 @@ local ob_functionParameters = ob.functionParameters
 local ob_functionBody = ob.functionBody
 local ob_returnValue = ob.returnValue
 
-local ast_programStatements = ast.programStatements
-local ast_classType = ast.classType
-local ast_IdentifierType = ast.IdentifierType
-local ast_identifierValue = ast.identifierValue
-local ast_IntegerLiteralType = ast.IntegerLiteralType
-local ast_literalValue = ast.literalValue
-local ast_InfixExpressionType = ast.InfixExpressionType
-local ast_infixExpressionLeft = ast.infixExpressionLeft
-local ast_infixExpressionRight = ast.infixExpressionRight
-local ast_infixExpressionOperator = ast.infixExpressionOperator
-local ast_BlockStatementType = ast.BlockStatementType
-local ast_blockStatementStatements = ast.blokStatementStatements
-local ast_ExpressionStatementType = ast.ExpressionStatementType
-local ast_expressionStatementExpression = ast.expressionStatementExpression
-local ast_IfExpressionType = ast.IfExpressionType
-local ast_ifExpressionCondition = ast.ifExpressionCondition
-local ast_ifExpressionConsequence = ast.ifExpressionConsequence
-local ast_ifExpressionAlternative = ast.ifExpressionAlternative
-local ast_CallExpressionType = ast.CallExpressionType
-local ast_callExpressionExpression = ast.callExpressionExpression
-local ast_callExpressionArguments = ast.callExpressionArguments
-local ast_ReturnStatementType = ast.ReturnStatementType
-local ast_returnStatementValue = ast.returnStatementValue
-local ast_PrefixExpressionType = ast.PrefixExpressionType
-local ast_prefixExpressionRight = ast.prefixExpressionRight
-local ast_prefixExpressionOperator = ast.prefixExpressionOperator
-local ast_BooleanLiteralType = ast.BooleanLiteralType
-local ast_LetStatementType = ast.LetStatementType
-local ast_letStatementValue = ast.letStatementValue
-local ast_letStatementName = ast.letStatementName
-local ast_FunctionLiteralType = ast.FunctionLiteralType
-local ast_functionLiteralParameters = ast.functionLiteralParameters
-local ast_functionLiteralBody = ast.functionLiteralBody
-local ast_StringLiteralType = ast.StringLiteralType
-local ast_IndexExpressionType = ast.IndexExpressionType
-local ast_indexExpressionIndex = ast.indexExpessionIndex
-local ast_indexExpressionLeft = ast.indexExpessionLeft
-local ast_HashLiteralType = ast.HashLiteralType
-local ast_hashLiteralEntries = ast.hashLiteralEntries
-
-
-
 local function ifNotError(obj, body)
 	if obj[ob_classType] == ob_MErrorType then
 		return obj
@@ -133,10 +91,10 @@ end
 
 _eval = function(node, env)
 	-- print(cjson.encode(node))
-	local classType = node[ast_classType]
+	local classType = node[A_classType]
 	-- print(ast_classNames[classType])
-	if classType == ast_IdentifierType then
-		local identifier = node[ast_identifierValue]
+	if classType == A_IdentifierType then
+		local identifier = node[A_identifierValue]
 
 		local value = envGet(env, identifier)
 		if value ~= nil then
@@ -148,13 +106,13 @@ _eval = function(node, env)
 		end
 		return ob.MError(string.format("identifier not found: %s", identifier))
 	end
-	if classType == ast_IntegerLiteralType then
-		return ob.MInteger(node[ast_literalValue])
+	if classType == A_IntegerLiteralType then
+		return ob.MInteger(node[A_literalValue])
 	end
-	if classType == ast_InfixExpressionType then
-		return ifNotError(_eval(node[ast_infixExpressionLeft], env), function(left)
-			return ifNotError(_eval(node[ast_infixExpressionRight], env), function(right)
-				local operator = node[ast_infixExpressionOperator]
+	if classType == A_InfixExpressionType then
+		return ifNotError(_eval(node[A_infixExpressionLeft], env), function(left)
+			return ifNotError(_eval(node[A_infixExpressionRight], env), function(right)
+				local operator = node[A_infixExpressionOperator]
 				local leftType = left[ob_classType]
 				local rightType = right[ob_classType]
 				if leftType == ob_MIntegerType and rightType == ob_MIntegerType then
@@ -226,41 +184,41 @@ _eval = function(node, env)
 			end)
 		end)
 	end
-	if classType == ast_BlockStatementType then
+	if classType == A_BlockStatementType then
 		local result
-		for i = 1, #node[ast_blockStatementStatements] do
-			result = _eval(node[ast_blockStatementStatements][i], env)
-			local restultType = result[ast_classType]
+		for i = 1, #node[A_blokStatementStatements] do
+			result = _eval(node[A_blokStatementStatements][i], env)
+			local restultType = result[A_classType]
 			if restultType == ob_MReturnValueType or restultType == ob_MErrorType then
 				return result
 			end
 		end
 		return result
 	end
-	if classType == ast_ExpressionStatementType then
-		return _eval(node[ast_expressionStatementExpression], env)
+	if classType == A_ExpressionStatementType then
+		return _eval(node[A_expressionStatementExpression], env)
 	end
-	if classType == ast_IfExpressionType then
-		return ifNotError(_eval(node[ast_ifExpressionCondition], env), function(condition)
+	if classType == A_IfExpressionType then
+		return ifNotError(_eval(node[A_ifExpressionCondition], env), function(condition)
 			if isTruthy(condition) then
-				return _eval(node[ast_ifExpressionConsequence], env)
+				return _eval(node[A_ifExpressionConsequence], env)
 			end
-			if node[ast_ifExpressionAlternative] ~= nil then
-				return _eval(node[ast_ifExpressionAlternative], env)
+			if node[A_ifExpressionAlternative] ~= nil then
+				return _eval(node[A_ifExpressionAlternative], env)
 			end
 			return M_NULL
 		end)
 	end
-	if classType == ast_CallExpressionType then
-		return ifNotError(_eval(node[ast_callExpressionExpression], env), function(fn)
-			local args = evalExpressions(node[ast_callExpressionArguments], env)
+	if classType == A_CallExpressionType then
+		return ifNotError(_eval(node[A_callExpressionExpression], env), function(fn)
+			local args = evalExpressions(node[A_callExpressionArguments], env)
 			if #args == 1 and isError(args[1]) then
 				return args[1]
 			end
 			if fn[ob_classType] == ob_MFunctionType then
 				local extendEnv = eval.EnvironmentWithOuter(fn[ob_functionEnv])
 				utils.forEachIndexed(fn[ob_functionParameters], function(i, identifier)
-					envSet(extendEnv, identifier[ast_identifierValue], args[i])
+					envSet(extendEnv, identifier[A_identifierValue], args[i])
 				end)
 				local evaluated = _eval(fn[ob_functionBody], extendEnv)
 				if evaluated[ob_classType] == ob_MReturnValueType then
@@ -278,14 +236,14 @@ _eval = function(node, env)
 			return MError({ message = string.format("not a function: %s", fn.className) })
 		end)
 	end
-	if classType == ast_ReturnStatementType then
-		return ifNotError(_eval(node[ast_returnStatementValue], env), function(value)
+	if classType == A_ReturnStatementType then
+		return ifNotError(_eval(node[A_returnStatementValue], env), function(value)
 			return ob.MReturnValue(value)
 		end)
 	end
-	if classType == ast_PrefixExpressionType then
-		return ifNotError(_eval(node[ast_prefixExpressionRight], env), function(right)
-			local operator = node[ast_prefixExpressionOperator]
+	if classType == A_PrefixExpressionType then
+		return ifNotError(_eval(node[A_prefixExpressionRight], env), function(right)
+			local operator = node[A_prefixExpressionOperator]
 			if right == nil then
 				return nil
 			end
@@ -310,28 +268,28 @@ _eval = function(node, env)
 			return ob.MError(string.format("Unknown operator : %s%s", operator, right.className))
 		end)
 	end
-	if classType == ast_BooleanLiteralType then
-		return toMBoolean(node[ast_literalValue])
+	if classType == A_BooleanLiteralType then
+		return toMBoolean(node[A_literalValue])
 	end
-	if classType == ast_LetStatementType then
-		return ifNotError(_eval(node[ast_letStatementValue], env), function(value)
-			envSet(env, node[ast_letStatementName][ast_literalValue], value)
+	if classType == A_LetStatementType then
+		return ifNotError(_eval(node[A_letStatementValue], env), function(value)
+			envSet(env, node[A_letStatementName][A_literalValue], value)
 			return value
 		end)
 	end
-	if classType == ast_FunctionLiteralType then
-		return ob.MFunction(node[ast_functionLiteralParameters], node[ast_functionLiteralBody], env)
+	if classType == A_FunctionLiteralType then
+		return ob.MFunction(node[A_functionLiteralParameters], node[A_functionLiteralBody], env)
 	end
-	if classType == ast_StringLiteralType then
-		return ob.MString(node[ast_literalValue])
+	if classType == A_StringLiteralType then
+		return ob.MString(node[A_literalValue])
 	end
-	if classType == ast_IndexExpressionType then
-		local left = _eval(node[ast_indexExpressionLeft], env)
+	if classType == A_IndexExpressionType then
+		local left = _eval(node[A_indexExpessionLeft], env)
 		if isError(left) then
 			return left
 		end
 
-		local index = _eval(node[ast_indexExpressionIndex], env)
+		local index = _eval(node[A_indexExpessionIndex], env)
 		if isError(index) then
 			return index
 		end
@@ -351,8 +309,8 @@ _eval = function(node, env)
 		end
 		return ob.MError(string.format("index operator not supported: %s", ob.classNames[leftType]))
 	end
-	if classType == ast_HashLiteralType then
-		local hashPairs = node[ast_hashLiteralEntries]
+	if classType == A_HashLiteralType then
+		local hashPairs = node[A_hashLiteralEntries]
 		local p = {}
 		for keyNode, valueNode in pairs(hashPairs) do
 			local key = _eval(keyNode, env)
@@ -376,7 +334,7 @@ end
 
 function eval.eval(program, env)
 	local result
-	local statements = program[ast_programStatements]
+	local statements = program[A_programStatements]
 	for i = 1, #statements do
 		result = _eval(statements[i], env)
 		if result[ob_classType] == ob.MReturnValueType then
