@@ -1,4 +1,4 @@
-local _lexer = require("lexer")
+require("lexer")
 local ut = require("utilstest")
 require("tokens")
 require("busted.runner")()
@@ -29,7 +29,7 @@ if (5 < 10) {
 [1,2];
 {"foo":"bar"}
         ]]
-		local lexer = _lexer.Lexer(code)
+		local lexer = L_Lexer(code)
 		local expected = {
 			{ T_LET, "let" },
 			{ T_IDENT, "five" },
@@ -119,7 +119,7 @@ if (5 < 10) {
 			{ T_EOF, "" },
 		}
 		ut.forEachTests(expected, 2, function(tokenType, literal)
-			local token = _lexer.nextToken(lexer)
+			local token = L_nextToken(lexer)
 			assert.are.same(tokenType, token[T_tokenType])
 			assert.are.same(literal, token[T_literal])
 		end)

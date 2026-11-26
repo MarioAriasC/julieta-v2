@@ -1,5 +1,5 @@
 local utils = require("utils")
-local _lexer = require("lexer")
+require("lexer")
 local _parser = require("parser")
 local ast = require("ast")
 require("tokens")
@@ -15,7 +15,7 @@ local function checkParserErrors(parser)
 end
 
 function utiltests.createProgram(input)
-	local lexer = _lexer.Lexer(input)
+	local lexer = L_Lexer(input)
 	local parser = _parser.Parser(lexer)
 	local program = _parser.parseProgram(parser)
 	checkParserErrors(parser)

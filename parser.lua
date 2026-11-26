@@ -1,4 +1,4 @@
-local _lexer = require("lexer")
+require("lexer")
 require("tokens")
 local _parser = {}
 local ast = require("ast")
@@ -20,7 +20,7 @@ local _peekToken = 4
 
 local function nextToken(p)
 	p[_curToken] = p[_peekToken]
-	p[_peekToken] = _lexer.nextToken(p[_lex])
+	p[_peekToken] = L_nextToken(p[_lex])
 end
 
 local function peekTokenIs(p, tokenType)

@@ -79,15 +79,14 @@ local function readString(l)
 	return string.sub(l[_input], start, (l[_position] - 1))
 end
 
-local _lexer = {}
 
-function _lexer.Lexer(input)
+function L_Lexer(input)
 	local this = { input, 1, 1, _ZERO }
 	readChar(this)
 	return this
 end
 
-function _lexer.nextToken(lexer)
+function L_nextToken(lexer)
 	local function endsWithEqual(oneChar, twoChar, duplicateChar)
 		if peakChar(lexer) ~= "=" then
 			return token(lexer, oneChar)
@@ -164,4 +163,3 @@ function _lexer.nextToken(lexer)
 	return T_Token(T_ILLEGAL, lexer[_ch])
 end
 
-return _lexer
