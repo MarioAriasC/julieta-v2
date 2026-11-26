@@ -1,6 +1,5 @@
 require("lexer")
 require("tokens")
-local _parser = {}
 local ast = require("ast")
 local utils = require("utils")
 
@@ -378,14 +377,14 @@ parseFunctionParameters = function(p)
 	return parameters
 end
 
-function _parser.Parser(lexer)
+function P_Parser(lexer)
 	local this = { lexer, {}, nil, nil }
 	nextToken(this)
 	nextToken(this)
 	return this
 end
 
-function _parser.parseProgram(parser)
+function P_parseProgram(parser)
 	local statements = {}
 	while parser[_curToken][T_tokenType] ~= T_EOF do
 		local statement = parseStatement(parser)
@@ -397,8 +396,6 @@ function _parser.parseProgram(parser)
 	return ast.Program(statements)
 end
 
-function _parser.getErrors(parser)
+function P_getErrors(parser)
 	return parser[_errors]
 end
-
-return _parser

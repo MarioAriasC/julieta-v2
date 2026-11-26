@@ -1,6 +1,6 @@
 local utils = require("utils")
 require("lexer")
-local _parser = require("parser")
+require("parser")
 local ast = require("ast")
 require("tokens")
 require("busted.runner")
@@ -8,7 +8,7 @@ require("busted.runner")
 local utiltests = {}
 
 local function checkParserErrors(parser)
-	local errors = _parser.getErrors(parser)
+	local errors = P_getErrors(parser)
 	if #errors ~= 0 then
 		error(string.format("parser has %s errors:%s\n", #errors, table.concat(errors, "\n")))
 	end
@@ -16,8 +16,8 @@ end
 
 function utiltests.createProgram(input)
 	local lexer = L_Lexer(input)
-	local parser = _parser.Parser(lexer)
-	local program = _parser.parseProgram(parser)
+	local parser = P_Parser(lexer)
+	local program = P_parseProgram(parser)
 	checkParserErrors(parser)
 	return program
 end
