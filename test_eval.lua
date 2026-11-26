@@ -205,21 +205,21 @@ describe("eval", function()
 				assert.are.same(expected, error[ob.errorMessage])
 			end)
 		end)
-		-- it("recursive fibonacci", function()
-		-- 	local input = [[let fibonacci = fn(x) {
-		--       	if (x == 0) {
-		--       		return 0;
-		--       	} else {
-		--       		if (x == 1) {
-		--       			return 1;
-		--       		} else {
-		--       			fibonacci(x - 1) + fibonacci(x - 2);
-		--       		}
-		--       	}
-		--       };
-		--       fibonacci(15);]]
-		-- 	local evaluated = eval(input)
-		-- 	assertIntegerObject(evaluated, 610)
-		-- end)
+		it("recursive fibonacci", function()
+			local input = [[let fibonacci = fn(x) {
+		      	if (x == 0) {
+		      		return 0;
+		      	} else {
+		      		if (x == 1) {
+		      			return 1;
+		      		} else {
+		      			fibonacci(x - 1) + fibonacci(x - 2);
+		      		}
+		      	}
+		      };
+		      fibonacci(15);]]
+			local evaluated = eval(input)
+			assertIntegerObject(evaluated, 610)
+		end)
 	end)
 end)
