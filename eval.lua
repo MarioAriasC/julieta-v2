@@ -45,6 +45,8 @@ local ob_functionEnv = ob.functionEnv
 local ob_functionParameters = ob.functionParameters
 local ob_functionBody = ob.functionBody
 local ob_returnValue = ob.returnValue
+local ob_MInteger = ob.MInteger
+local ob_MReturnValue = ob.MReturnValue
 
 local ast_programStatements = ast.programStatements
 local ast_classType = ast.classType
@@ -69,24 +71,12 @@ local ast_callExpressionExpression = ast.callExpressionExpression
 local ast_callExpressionArguments = ast.callExpressionArguments
 local ast_ReturnStatementType = ast.ReturnStatementType
 local ast_returnStatementValue = ast.returnStatementValue
-local ast_PrefixExpressionType = ast.PrefixExpressionType
-local ast_prefixExpressionRight = ast.prefixExpressionRight
-local ast_prefixExpressionOperator = ast.prefixExpressionOperator
-local ast_BooleanLiteralType = ast.BooleanLiteralType
 local ast_LetStatementType = ast.LetStatementType
 local ast_letStatementValue = ast.letStatementValue
 local ast_letStatementName = ast.letStatementName
 local ast_FunctionLiteralType = ast.FunctionLiteralType
 local ast_functionLiteralParameters = ast.functionLiteralParameters
 local ast_functionLiteralBody = ast.functionLiteralBody
-local ast_StringLiteralType = ast.StringLiteralType
-local ast_IndexExpressionType = ast.IndexExpressionType
-local ast_indexExpressionIndex = ast.indexExpessionIndex
-local ast_indexExpressionLeft = ast.indexExpessionLeft
-local ast_HashLiteralType = ast.HashLiteralType
-local ast_hashLiteralEntries = ast.hashLiteralEntries
-
-
 
 local function ifNotError(obj, body)
 	if obj[ob_classType] == ob_MErrorType then
@@ -134,7 +124,7 @@ end
 _eval = function(node, env)
 	-- print(cjson.encode(node))
 	local classType = node[ast_classType]
-	-- print(ast_classNames[classType])
+	-- print(ast.classNames[classType])
 	if classType == ast_IdentifierType then
 		local identifier = node[ast_identifierValue]
 
@@ -149,7 +139,7 @@ _eval = function(node, env)
 		return ob.MError(string.format("identifier not found: %s", identifier))
 	end
 	if classType == ast_IntegerLiteralType then
-		return ob.MInteger(node[ast_literalValue])
+		return ob_MInteger(node[ast_literalValue])
 	end
 	if classType == ast_InfixExpressionType then
 		return ifNotError(_eval(node[ast_infixExpressionLeft], env), function(left)
@@ -161,16 +151,16 @@ _eval = function(node, env)
 					local leftValue = left[ob_integerValue]
 					local rightValue = right[ob_integerValue]
 					if operator == "+" then
-						return ob.MInteger(leftValue + rightValue)
+						return ob_MInteger(leftValue + rightValue)
 					end
 					if operator == "-" then
-						return ob.MInteger(leftValue - rightValue)
+						return ob_MInteger(leftValue - rightValue)
 					end
 					if operator == "*" then
-						return ob.MInteger(leftValue * rightValue)
+						return ob_MInteger(leftValue * rightValue)
 					end
 					if operator == "/" then
-						return ob.MInteger(leftValue / rightValue)
+						return ob_MInteger(leftValue / rightValue)
 					end
 					if operator == "<" then
 						return toMBoolean(leftValue < rightValue)
@@ -268,24 +258,35 @@ _eval = function(node, env)
 				end
 				return evaluated
 			end
-			if fn.className == "MBuiltinFunction" then
-				local result = fn.fn(args)
+			if fn[ob_classType] == ob.MBuiltinFunctionType then
+				local result = fn[ob.builtinFunction](args)
 				if result == nil then
 					return M_NULL
 				end
 				return result
 			end
-			return MError({ message = string.format("not a function: %s", fn.className) })
+			return ob.MError(string.format("not a function: %s", fn.className))
 		end)
 	end
 	if classType == ast_ReturnStatementType then
 		return ifNotError(_eval(node[ast_returnStatementValue], env), function(value)
-			return ob.MReturnValue(value)
+			return ob_MReturnValue(value)
 		end)
 	end
-	if classType == ast_PrefixExpressionType then
-		return ifNotError(_eval(node[ast_prefixExpressionRight], env), function(right)
-			local operator = node[ast_prefixExpressionOperator]
+
+	if classType == ast_LetStatementType then
+		return ifNotError(_eval(node[ast_letStatementValue], env), function(value)
+			envSet(env, node[ast_letStatementName][ast_literalValue], value)
+			return value
+		end)
+	end
+	if classType == ast_FunctionLiteralType then
+		return ob.MFunction(node[ast_functionLiteralParameters], node[ast_functionLiteralBody], env)
+	end
+	-- END of hotpath
+	if classType == ast.PrefixExpressionType then
+		return ifNotError(_eval(node[ast.prefixExpressionRight], env), function(right)
+			local operator = node[ast.prefixExpressionOperator]
 			if right == nil then
 				return nil
 			end
@@ -303,35 +304,26 @@ _eval = function(node, env)
 			end
 			if operator == "-" then
 				if right[ob_classType] == ob_MIntegerType then
-					return ob.MInteger(-right[ob_integerValue])
+					return ob_MInteger(-right[ob_integerValue])
 				end
 				return ob.MError(string.format("unknown operator: -%s", ob.classNames[right[ob_classType]]))
 			end
-			return ob.MError(string.format("Unknown operator : %s%s", operator, right.className))
+			return ob.MError(string.format("Unknown operator : %s%s", operator, right.className)) -- TODO fix
 		end)
 	end
-	if classType == ast_BooleanLiteralType then
+	if classType == ast.BooleanLiteralType then
 		return toMBoolean(node[ast_literalValue])
 	end
-	if classType == ast_LetStatementType then
-		return ifNotError(_eval(node[ast_letStatementValue], env), function(value)
-			envSet(env, node[ast_letStatementName][ast_literalValue], value)
-			return value
-		end)
-	end
-	if classType == ast_FunctionLiteralType then
-		return ob.MFunction(node[ast_functionLiteralParameters], node[ast_functionLiteralBody], env)
-	end
-	if classType == ast_StringLiteralType then
+	if classType == ast.StringLiteralType then
 		return ob.MString(node[ast_literalValue])
 	end
-	if classType == ast_IndexExpressionType then
-		local left = _eval(node[ast_indexExpressionLeft], env)
+	if classType == ast.IndexExpressionType then
+		local left = _eval(node[ast.indexExpessionLeft], env)
 		if isError(left) then
 			return left
 		end
 
-		local index = _eval(node[ast_indexExpressionIndex], env)
+		local index = _eval(node[ast.indexExpessionIndex], env)
 		if isError(index) then
 			return index
 		end
@@ -351,8 +343,8 @@ _eval = function(node, env)
 		end
 		return ob.MError(string.format("index operator not supported: %s", ob.classNames[leftType]))
 	end
-	if classType == ast_HashLiteralType then
-		local hashPairs = node[ast_hashLiteralEntries]
+	if classType == ast.HashLiteralType then
+		local hashPairs = node[ast.hashLiteralEntries]
 		local p = {}
 		for keyNode, valueNode in pairs(hashPairs) do
 			local key = _eval(keyNode, env)
@@ -366,10 +358,17 @@ _eval = function(node, env)
 				end
 				p[ob.toString(ob.hashKey(key))] = ob.HashPair(key, value)
 			else
-				return MError({ message = string.format("unusable as hash key: %s", key.className) })
+				return ob.MError(string.format("unusable as hash key: %s", key.className))
 			end
 		end
 		return ob.MHash(p)
+	end
+	if classType == ast.ArrayLiteralType then
+		local elements = evalExpressions(node[ast.arrayLiteralElements], env)
+		if #elements == 1 and isError(elements[1]) then
+			return elements[1]
+		end
+		return ob.MArray(elements)
 	end
 	return nil
 end
@@ -379,7 +378,7 @@ function eval.eval(program, env)
 	local statements = program[ast_programStatements]
 	for i = 1, #statements do
 		result = _eval(statements[i], env)
-		if result[ob_classType] == ob.MReturnValueType then
+		if result[ob_classType] == ob_MReturnValueType then
 			return result[ob.returnValue]
 		end
 		if result[ob_classType] == ob_MErrorType then

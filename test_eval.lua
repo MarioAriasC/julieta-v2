@@ -3,6 +3,8 @@ local ut = require("utilstest")
 local cjson = require("cjson")
 local _eval = require("eval")
 local ob = require("objects")
+local utils = require("utils")
+local ast = require("ast")
 
 describe("eval", function()
 	describe("should evaluate", function()
@@ -48,6 +50,15 @@ describe("eval", function()
 
 		local function assertNilObject(evaluated)
 			assert.are.same(ob.M_NULL, evaluated)
+		end
+
+		local function assertString(input, expected)
+			local evaluated = eval(input)
+			if evaluated[ob.classType] == ob.MStringType then
+				assert.are.same(expected, evaluated[ob.stringValue])
+			else
+				error(string.format("obj is not MString, got %s, %s", evaluated[ob.classType], ob.toString(evaluated)))
+			end
 		end
 
 		it("integer expressions", function()
@@ -205,6 +216,59 @@ describe("eval", function()
 				assert.are.same(expected, error[ob.errorMessage])
 			end)
 		end)
+		it("let statements", function()
+			local tests = {
+				{ "let a = 5; a;", 5 },
+				{ "let a = 5 * 5; a;", 25 },
+				{ "let a = 5; let b = a; b;", 5 },
+				{ "let a = 5; let b = a; let c = a + b + 5; c;", 15 },
+			}
+			ut.forEachTests(tests, 2, function(input, expected)
+				assertInteger(input, expected)
+			end)
+		end)
+		it("function object", function()
+			local input = "fn(x) { x + 2; };"
+			local fn = eval(input)
+			local parameters = fn[ob.functionParameters]
+			assert.are.same(1, utils.len(parameters))
+			assert.are.same("x", ast.toString(parameters[1]))
+			assert.are.same("(x + 2)", ast.toString(fn[ob.functionBody]))
+		end)
+		it("function application", function()
+			local tests = {
+				{ "let identity = fn(x) { x; }; identity(5);", 5 },
+				{ "let identity = fn(x) { return x; }; identity(5);", 5 },
+				{ "let double = fn(x) { x * 2; }; double(5);", 10 },
+				{ "let add = fn(x, y) { x + y; }; add(5, 5);", 10 },
+				{ "let add = fn(x, y) { x + y; }; add(5 + 5, add(5, 5));", 20 },
+				{ "fn(x) { x; }(5)", 5 },
+			}
+			ut.forEachTests(tests, 2, function(input, expected)
+				assertInteger(input, expected)
+			end)
+		end)
+		it("enclosing environments", function()
+			local input = [[let first = 10;
+    let second = 10;
+    let third = 10;
+
+    let ourFunction = fn(first) {
+      let second = 20;
+
+      first + second + third;
+    };
+
+    ourFunction(20) + first + second;
+            ]]
+			assertIntegerObject(eval(input), 70)
+		end)
+		it("string literal", function()
+			assertString('"Hello World!"', "Hello World!")
+		end)
+		it("string concatenation", function()
+			assertString('"Hello" + " " + "World!"', "Hello World!")
+		end)
 		it("recursive fibonacci", function()
 			local input = [[let fibonacci = fn(x) {
 		      	if (x == 0) {
@@ -220,6 +284,42 @@ describe("eval", function()
 		      fibonacci(15);]]
 			local evaluated = eval(input)
 			assertIntegerObject(evaluated, 610)
+		end)
+		it("builtin functions", function()
+			local tests = {
+				{ 'len("")', 0 },
+				{ 'len("four")', 4 },
+				{ 'len("hello world")', 11 },
+				{ "len(1)", "argument to `len` not supported, got MInteger" },
+				{ 'len("one", "two")', "wrong number of arguments. got=2, want=1" },
+				{ "len([1, 2, 3])", 3 },
+				{ "len([])", 0 },
+				{ "push([], 1)", { 1 } },
+				{ "push(1, 1)", "argument to `push` must be ARRAY, got MInteger" },
+				{ "first([1, 2, 3])", 1 },
+				{ "first([])", nil },
+				{ "first(1)", "argument to `first` must be ARRAY, got MInteger" },
+				{ "last([1, 2, 3])", 3 },
+				{ "last([])", nil },
+				{ "last(1)", "argument to `last` must be ARRAY, got MInteger" },
+				{ "rest([1, 2, 3])", { 2, 3 } },
+				{ "rest([])", nil },
+			}
+			ut.forEachTests(tests, 2, function(input, expected)
+				local evaluated = eval(input)
+				if expected == nil then
+					assertNilObject(evaluated)
+				elseif type(expected) == "number" then
+					assertIntegerObject(evaluated, expected)
+				elseif type(expected) == "string" then
+					assert.are.same(expected, evaluated[ob.errorMessage])
+				else
+					assert.are.same(utils.len(expected), utils.len(evaluated[ob.arrayElements]))
+					utils.forEachIndexed(expected, function(i, element)
+						assertIntegerObject(evaluated[ob.arrayElements][i], element)
+					end)
+				end
+			end)
 		end)
 	end)
 end)

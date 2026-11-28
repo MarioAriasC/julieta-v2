@@ -222,6 +222,11 @@ function ast.toString(instance)
 		return string.format("[%s]", table.concat(utils.map(instance[_array_elements], ast.toString), ", "))
 	elseif classType == ast.IndexExpressionType then
 		return string.format("(%s[%s])", ast.toString(instance[_index_left]), ast.toString(instance[_index_index]))
+	elseif classType == ast.BlockStatementType then
+		if instance[ast.blokStatementStatements] == nil then
+			return ""
+		end
+		return table.concat(utils.map(instance[ast.blokStatementStatements], ast.toString), "")
 	else
 		error(string.format("toString not implemented for type %s", ast.classNames[classType]))
 	end

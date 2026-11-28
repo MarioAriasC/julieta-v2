@@ -1,3 +1,5 @@
+local utils = require("utils")
+
 local objects = {}
 
 objects.classType = 1
@@ -14,6 +16,7 @@ objects.classNames = {
 	"MHash",
 	"HashKey",
 	"HashPair",
+	"MBuiltinFunction",
 }
 
 objects.MIntegerType = 1
@@ -27,6 +30,7 @@ objects.MArrayType = 8
 objects.MHashType = 9
 objects.HashKeyType = 10
 objects.HashPairType = 11
+objects.MBuiltinFunctionType = 12
 
 local BOOLEAN = "BOOLEAN"
 local INTEGER = "INTEGER"
@@ -107,9 +111,103 @@ function objects.HashPair(key, value)
 	return { objects.HashPairType, key, value }
 end
 
-objects.builtins = {}
+objects.builtinFunction = 2
+local function mbuiltin(fn)
+	return { objects.MBuiltinFunctionType, fn }
+end
 
+local function argSizeCheck(expectedSize, args, body)
+	local length = utils.len(args)
+	if length == expectedSize then
+		return body(args)
+	end
+	return objects.MError(string.format("wrong number of arguments. got=%s, want=%s", length, expectedSize))
+end
+
+local function arrayCheck(name, args, body)
+	local array = args[1]
+	if array[objects.classType] == objects.MArrayType then
+		return body(array, utils.len(array[objects.arrayElements]))
+	end
+	return objects.MError(
+		string.format("argument to `%s` must be ARRAY, got %s", name, objects.classNames[objects.classType])
+	)
+end
+
+local lenName = "len"
+local function len(args)
+	return argSizeCheck(1, args, function(arguments)
+		local arg = arguments[1]
+		if arg[objects.classType] == objects.MStringType then
+			return objects.MInteger(#arg[objects.stringValue])
+		end
+		if arg[objects.classType] == objects.MArrayType then
+			return objects.MInteger(utils.len(arg[objects.arrayElements]))
+		end
+		return objects.MError(
+			string.format("argument to `len` not supported, got %s", objects.classNames[arg[objects.classType]])
+		)
+	end)
+end
+
+local pushName = "push"
+local function push(args)
+	return argSizeCheck(2, args, function(arguments)
+		return arrayCheck(pushName, arguments, function(array, _)
+			table.insert(array[objects.arrayElements], args[2])
+			return objects.MArray(array[objects.arrayElements])
+		end)
+	end)
+end
+
+local firstName = "first"
+local function first(args)
+	return argSizeCheck(1, args, function(arguments)
+		return arrayCheck(firstName, arguments, function(array, length)
+			if length > 0 then
+				return array[objects.arrayElements][1]
+			end
+			return objects.M_NULL
+		end)
+	end)
+end
+
+local lastName = "last"
+local function last(args)
+	return argSizeCheck(1, args, function(arguments)
+		return arrayCheck(lastName, arguments, function(array, length)
+			if length > 0 then
+				return array[objects.arrayElements][length]
+			end
+			return objects.M_NULL
+		end)
+	end)
+end
+
+local restName = "rest"
+local function rest(args)
+	return argSizeCheck(1, args, function(arguments)
+		return arrayCheck(restName, arguments, function(array, length)
+			if length <= 0 then
+				return objects.M_NULL
+			end
+			table.remove(array[objects.arrayElements], 1)
+			return objects.MArray(array[objects.arrayElements])
+		end)
+	end)
+end
+
+objects.builtins = {
+	[lenName] = mbuiltin(len),
+	[pushName] = mbuiltin(push),
+	[firstName] = mbuiltin(first),
+	[lastName] = mbuiltin(last),
+	[restName] = mbuiltin(rest),
+}
+
+-- local cjson = require("cjson")
 function objects.toString(instance)
+	-- print(string.format("ob.toString of %s", cjson.encode(instance)))
 	local classType = instance[objects.classType]
 	if classType == objects.MErrorType then
 		return string.format("ERROR: %s", instance[objects.errorMessage])
