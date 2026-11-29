@@ -1,7 +1,8 @@
-require("tokens")
+local tokens = require("tokens")
 local utils = require("utils")
+local ast = {}
 
-A_classNames = {
+ast.classNames = {
 	"Program",
 	"Identifier",
 	"IntegerLiteral",
@@ -21,175 +22,213 @@ A_classNames = {
 	"HashLiteral",
 }
 
-A_ProgramType = 1
-A_IdentifierType = 2
+ast.ProgramType = 1
+ast.IdentifierType = 2
 
-function A_Program(statements)
-	return { A_ProgramType, statements }
+function ast.Program(statements)
+	return { ast.ProgramType, statements }
 end
 
-A_classType = 1
+local _className = 1
 
-A_token = 2
+ast.classType = _className
 
-A_programStatements = 2
+local _token = 2
 
-function A_Identifier(token, value)
-	return { A_IdentifierType, token, value }
+ast.token = _token
+
+local _program_statements = 2
+
+ast.programStatements = _program_statements
+
+local _identifier_value = 3
+
+function ast.Identifier(token, value)
+	return { ast.IdentifierType, token, value }
 end
 
-A_identifierValue = 3
+ast.identifierValue = _identifier_value
 
-A_IntegerLiteralType = 3
-function A_IntegerLiteral(token, value)
-	return { A_IntegerLiteralType, token, value }
+ast.IntegerLiteralType = 3
+function ast.IntegerLiteral(token, value)
+	return { ast.IntegerLiteralType, token, value }
 end
 
-A_literalValue = 3
+local _literal_value = 3
+ast.literalValue = _literal_value
 
-A_BooleanLiteralType = 4
-function A_BooleanLiteral(token, value)
-	return { A_BooleanLiteralType, token, value }
+ast.BooleanLiteralType = 4
+function ast.BooleanLiteral(token, value)
+	return { ast.BooleanLiteralType, token, value }
 end
 
-A_letStatementName = 3
-A_letStatementValue = 4
+local _let_statement_name = 3
+local _let_statement_value = 4
+ast.letStatementName = _let_statement_name
+ast.letStatementValue = _let_statement_value
 
-A_LetStatementType = 5
-function A_LetStatement(token, name, value)
-	return { A_LetStatementType, token, name, value }
+ast.LetStatementType = 5
+function ast.LetStatement(token, name, value)
+	return { ast.LetStatementType, token, name, value }
 end
 
-A_ReturnStatementType = 6
-function A_ReturnStatement(token, returnValue)
-	return { A_ReturnStatementType, token, returnValue }
+ast.ReturnStatementType = 6
+function ast.ReturnStatement(token, returnValue)
+	return { ast.ReturnStatementType, token, returnValue }
 end
 
-A_returnStatementValue = 3
+local _retrun_statement_value = 3
+ast.returnStatementValue = _retrun_statement_value
 
-A_ExpressionStatementType = 7
-function A_ExpressionStatement(token, expression)
-	return { A_ExpressionStatementType, token, expression }
+ast.ExpressionStatementType = 7
+function ast.ExpressionStatement(token, expression)
+	return { ast.ExpressionStatementType, token, expression }
 end
 
-A_expressionStatementExpression = 3
+local _expression = 3
+ast.expressionStatementExpression = _expression
 
-A_PrefixExpressionType = 8
-function A_PrefixExpression(token, operator, right)
-	return { A_PrefixExpressionType, token, operator, right }
+ast.PrefixExpressionType = 8
+function ast.PrefixExpression(token, operator, right)
+	return { ast.PrefixExpressionType, token, operator, right }
 end
 
-A_prefixExpressionOperator = 3
-A_prefixExpressionRight = 4
+local _prefix_operator = 3
+local _prefix_right = 4
 
-A_InfixExpressionType = 9
-function A_InfixExpression(token, left, operator, right)
-	return { A_InfixExpressionType, token, left, operator, right }
+ast.prefixExpressionOperator = _prefix_operator
+ast.prefixExpressionRight = _prefix_right
+
+ast.InfixExpressionType = 9
+function ast.InfixExpression(token, left, operator, right)
+	return { ast.InfixExpressionType, token, left, operator, right }
 end
 
-A_infixExpressionLeft = 3
-A_infixExpressionOperator = 4
-A_infixExpressionRight = 5
+local _infix_left = 3
+local _infix_operator = 4
+local _infix_right = 5
 
-A_CallExpressionType = 10
-function A_CallExpression(token, expression, arguments)
-	return { A_CallExpressionType, token, expression, arguments }
+ast.infixExpressionLeft = _infix_left
+ast.infixExpressionOperator = _infix_operator
+ast.infixExpressionRight = _infix_right
+
+ast.CallExpressionType = 10
+function ast.CallExpression(token, expression, arguments)
+	return { ast.CallExpressionType, token, expression, arguments }
 end
 
-A_callExpressionExpression = 3
-A_callExpressionArguments = 4
+local _call_expression = 3
+local _call_arguments = 4
 
-A_ArrayLiteralType = 11
-function A_ArrayLiteral(token, elements)
-	return { A_ArrayLiteralType, token, elements }
+ast.callExpressionExpression = _call_expression
+ast.callExpressionArguments = _call_arguments
+
+ast.ArrayLiteralType = 11
+function ast.ArrayLiteral(token, elements)
+	return { ast.ArrayLiteralType, token, elements }
 end
 
-A_arrayLiteralElements = 3
+local _array_elements = 3
+ast.arrayLiteralElements = _array_elements
 
-A_IndexExpressionType = 12
-function A_IndexExpression(token, left, index)
-	return { A_IndexExpressionType, token, left, index }
+ast.IndexExpressionType = 12
+function ast.IndexExpression(token, left, index)
+	return { ast.IndexExpressionType, token, left, index }
 end
 
-A_indexExpessionLeft = 3
-A_indexExpessionIndex = 4
+local _index_left = 3
+local _index_index = 4
 
-A_BlockStatementType = 13
-function A_BlockStatement(token, statements)
-	return { A_BlockStatementType, token, statements }
+ast.indexExpessionLeft = _index_left
+ast.indexExpessionIndex = _index_index
+
+ast.BlockStatementType = 13
+function ast.BlockStatement(token, statements)
+	return { ast.BlockStatementType, token, statements }
 end
 
-A_blokStatementStatements = 3
+local _block_statements = 3
 
-A_IfExpressionType = 14
-function A_IfExpression(token, condition, consequence, alternative)
-	return { A_IfExpressionType, token, condition, consequence, alternative }
+ast.blokStatementStatements = _block_statements
+
+ast.IfExpressionType = 14
+function ast.IfExpression(token, condition, consequence, alternative)
+	return { ast.IfExpressionType, token, condition, consequence, alternative }
 end
 
-A_ifExpressionCondition = 3
-A_ifExpressionConsequence = 4
-A_ifExpressionAlternative = 5
+local _if_condition = 3
+local _if_consequence = 4
+local _if_alternative = 5
 
-A_FunctionLiteralType = 15
-function A_FunctionLiteral(token, parameters, body)
-	return { A_FunctionLiteralType, token, parameters, body }
+ast.ifExpressionCondition = _if_condition
+ast.ifExpressionConsequence = _if_consequence
+ast.ifExpressionAlternative = _if_alternative
+
+ast.FunctionLiteralType = 15
+function ast.FunctionLiteral(token, parameters, body)
+	return { ast.FunctionLiteralType, token, parameters, body }
 end
 
-A_functionLiteralParameters = 3
-A_functionLiteralBody = 4
+local _function_parameters = 3
+local _function_body = 4
 
-A_StringLiteralType = 16
-function A_StringLiteral(token, value)
-	return { A_StringLiteralType, token, value }
+ast.functionLiteralParameters = _function_parameters
+ast.functionLiteralBody = _function_body
+
+ast.StringLiteralType = 16
+function ast.StringLiteral(token, value)
+	return { ast.StringLiteralType, token, value }
 end
 
-A_HashLiteralType = 17
-function A_HashLiteral(token, entries)
-	return { A_HashLiteralType, token, entries }
+ast.HashLiteralType = 17
+function ast.HashLiteral(token, entries)
+	return { ast.HashLiteralType, token, entries }
 end
 
-A_hashLiteralEntries = 3
+local _hash_entries = 3
+ast.hashLiteralEntries = _hash_entries
 
-function A_toString(instance)
+function ast.toString(instance)
 	-- print(cjson.encode(instance))
-	local classType = instance[A_classType]
-	if classType == A_IntegerLiteralType or classType == A_BooleanLiteralType or classType == A_StringLiteralType then
-		return instance[A_token][T_literal]
-	elseif classType == A_IdentifierType then
-		return instance[3]
-	elseif classType == A_ExpressionStatementType then
-		return A_toString(instance[A_expressionStatementExpression])
-	elseif classType == A_PrefixExpressionType then
-		return string.format(
-			"(%s%s)",
-			instance[A_prefixExpressionOperator],
-			A_toString(instance[A_prefixExpressionRight])
-		)
-	elseif classType == A_ProgramType then
-		return table.concat(utils.map(instance[A_programStatements], A_toString), "")
-	elseif classType == A_InfixExpressionType then
+	local classType = instance[_className]
+	if
+		classType == ast.IntegerLiteralType
+		or classType == ast.BooleanLiteralType
+		or classType == ast.StringLiteralType
+	then
+		return instance[_token][tokens.literal]
+	elseif classType == ast.IdentifierType then
+		return instance[_identifier_value]
+	elseif classType == ast.ExpressionStatementType then
+		return ast.toString(instance[_expression])
+	elseif classType == ast.PrefixExpressionType then
+		return string.format("(%s%s)", instance[_prefix_operator], ast.toString(instance[_prefix_right]))
+	elseif classType == ast.ProgramType then
+		return table.concat(utils.map(instance[_program_statements], ast.toString), "")
+	elseif classType == ast.InfixExpressionType then
 		return string.format(
 			"(%s %s %s)",
-			A_toString(instance[A_infixExpressionLeft]),
-			instance[A_infixExpressionOperator],
-			A_toString(instance[A_infixExpressionRight])
+			ast.toString(instance[_infix_left]),
+			instance[_infix_operator],
+			ast.toString(instance[_infix_right])
 		)
-	elseif classType == A_CallExpressionType then
+	elseif classType == ast.CallExpressionType then
 		return string.format(
 			"%s(%s)",
-			A_toString(instance[A_callExpressionExpression]),
-			table.concat(utils.map(instance[A_callExpressionArguments], A_toString), ", ")
+			ast.toString(instance[_call_expression]),
+			table.concat(utils.map(instance[_call_arguments], ast.toString), ", ")
 		)
-	elseif classType == A_ArrayLiteralType then
-		return string.format("[%s]", table.concat(utils.map(instance[A_arrayLiteralElements], A_toString), ", "))
-	elseif classType == A_IndexExpressionType then
-		return string.format(
-			"(%s[%s])",
-			A_toString(instance[A_indexExpessionLeft]),
-			A_toString(instance[A_indexExpessionIndex])
-		)
+	elseif classType == ast.ArrayLiteralType then
+		return string.format("[%s]", table.concat(utils.map(instance[_array_elements], ast.toString), ", "))
+	elseif classType == ast.IndexExpressionType then
+		return string.format("(%s[%s])", ast.toString(instance[_index_left]), ast.toString(instance[_index_index]))
+	elseif classType == ast.BlockStatementType then
+		if instance[ast.blokStatementStatements] == nil then
+			return ""
+		end
+		return table.concat(utils.map(instance[ast.blokStatementStatements], ast.toString), "")
 	else
-		error(string.format("toString not implemented for type %s", A_classNames[classType]))
+		error(string.format("toString not implemented for type %s", ast.classNames[classType]))
 	end
 end
 
