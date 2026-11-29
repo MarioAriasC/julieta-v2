@@ -1,7 +1,7 @@
 local ut = require("utilstest")
-require("ast")
+local ast = require("ast")
 local utils = require("utils")
-require("tokens")
+local tokens = require("tokens")
 require("busted.runner")()
 
 describe("A parser", function()
@@ -15,9 +15,9 @@ describe("A parser", function()
 			ut.forEachTests(tests, 3, function(input, expectedIdentifier, expectedValue)
 				local program = ut.createProgram(input)
 				ut.countStatements(1, program, assert)
-				local statement = program[A_programStatements][1]
+				local statement = program[ast.programStatements][1]
 				ut.assertLetStatement(statement, expectedIdentifier, assert)
-				local value = statement[A_letStatementValue]
+				local value = statement[ast.letStatementValue]
 				ut.assertLiteralExpression(value, expectedValue, assert)
 			end)
 		end)
@@ -30,9 +30,9 @@ describe("A parser", function()
 			ut.forEachTests(tests, 2, function(input, expectedIdentifier)
 				local program = ut.createProgram(input)
 				ut.countStatements(1, program, assert)
-				local statement = program[A_programStatements][1]
-				assert.are.same("return", statement[A_token][T_literal])
-				ut.assertLiteralExpression(statement[A_returnStatementValue], expectedIdentifier, assert)
+				local statement = program[ast.programStatements][1]
+				assert.are.same("return", statement[ast.token][tokens.literal])
+				ut.assertLiteralExpression(statement[ast.returnStatementValue], expectedIdentifier, assert)
 			end)
 		end)
 		it("identifier expression", function()
@@ -40,19 +40,19 @@ describe("A parser", function()
 			local program = ut.createProgram(input)
 			ut.countStatements(1, program, assert)
 			local identifier = ut.getExpression(program)
-			assert.are.same("foobar", identifier[A_identifierValue])
-			assert.are.same("foobar", identifier[A_token][T_literal])
+			assert.are.same("foobar", identifier[ast.identifierValue])
+			assert.are.same("foobar", identifier[ast.token][tokens.literal])
 		end)
 		it("integer literals", function()
 			local input = "5;"
 			local program = ut.createProgram(input)
 			ut.countStatements(1, program, assert)
 			local expression = ut.getExpression(program)
-			if expression[A_classType] == A_IntegerLiteralType then
-				assert.are.same(5, expression[A_literalValue])
-				assert.are.same("5", expression[A_token][T_literal])
+			if expression[ast.classType] == ast.IntegerLiteralType then
+				assert.are.same(5, expression[ast.literalValue])
+				assert.are.same("5", expression[ast.token][tokens.literal])
 			else
-				error(string.format("statement.expression not IntegerLiteral. got=%s", A_toString(expression)))
+				error(string.format("statement.expression not IntegerLiteral. got=%s", ast.toString(expression)))
 			end
 		end)
 		it("prefix expression", function()
@@ -66,8 +66,8 @@ describe("A parser", function()
 				local program = ut.createProgram(input)
 				ut.countStatements(1, program, assert)
 				local expression = ut.getExpression(program)
-				assert.are.same(operator, expression[A_prefixExpressionOperator])
-				ut.assertLiteralExpression(expression[A_prefixExpressionRight], value, assert)
+				assert.are.same(operator, expression[ast.prefixExpressionOperator])
+				ut.assertLiteralExpression(expression[ast.prefixExpressionRight], value, assert)
 			end)
 		end)
 		it("infix expressions", function()
@@ -204,7 +204,7 @@ describe("A parser", function()
 			}
 			ut.forEachTests(tests, 2, function(input, expected)
 				local program = ut.createProgram(input)
-				assert.are.same(expected, A_toString(program))
+				assert.are.same(expected, ast.toString(program))
 			end)
 		end)
 		it("boolean expression", function()
@@ -216,7 +216,7 @@ describe("A parser", function()
 				local program = ut.createProgram(input)
 				ut.countStatements(1, program, assert)
 				local booleanLiteral = ut.getExpression(program)
-				assert.are.same(expected, booleanLiteral[A_literalValue])
+				assert.are.same(expected, booleanLiteral[ast.literalValue])
 			end)
 		end)
 
@@ -224,11 +224,11 @@ describe("A parser", function()
 			local program = ut.createProgram(input)
 			ut.countStatements(1, program, assert)
 			local exp = ut.getExpression(program)
-			ut.assertInfixExpression(exp[A_ifExpressionCondition], "x", "<", "y", assert)
-			local consequenseStatements = exp[A_ifExpressionConsequence][A_blokStatementStatements]
+			ut.assertInfixExpression(exp[ast.ifExpressionCondition], "x", "<", "y", assert)
+			local consequenseStatements = exp[ast.ifExpressionConsequence][ast.blokStatementStatements]
 			assert.are.same(1, utils.len(consequenseStatements))
 			local consequence = consequenseStatements[1]
-			ut.assertIdentifier(consequence[A_expressionStatementExpression], "x", assert)
+			ut.assertIdentifier(consequence[ast.expressionStatementExpression], "x", assert)
 			return exp
 		end
 
@@ -240,21 +240,21 @@ describe("A parser", function()
 		it("if else expression", function()
 			local input = "if (x < y) { x } else { y }"
 			local exp = assertIfExpression(input)
-			local alternativeStatements = exp[A_ifExpressionAlternative][A_blokStatementStatements]
+			local alternativeStatements = exp[ast.ifExpressionAlternative][ast.blokStatementStatements]
 			assert.are.same(1, utils.len(alternativeStatements))
 			local alternative = alternativeStatements[1]
-			ut.assertIdentifier(alternative[A_expressionStatementExpression], "y", assert)
+			ut.assertIdentifier(alternative[ast.expressionStatementExpression], "y", assert)
 		end)
 		it("function literal", function()
 			local input = "fn(x, y) { x + y;}"
 			local program = ut.createProgram(input)
 			ut.countStatements(1, program, assert)
 			local fun = ut.getExpression(program)
-			ut.assertLiteralExpression(fun[A_functionLiteralParameters][1], "x", assert)
-			ut.assertLiteralExpression(fun[A_functionLiteralParameters][2], "y", assert)
-			assert.are.same(1, utils.len(fun[A_functionLiteralBody][A_blokStatementStatements]))
+			ut.assertLiteralExpression(fun[ast.functionLiteralParameters][1], "x", assert)
+			ut.assertLiteralExpression(fun[ast.functionLiteralParameters][2], "y", assert)
+			assert.are.same(1, utils.len(fun[ast.functionLiteralBody][ast.blokStatementStatements]))
 			ut.assertInfixExpression(
-				fun[A_functionLiteralBody][A_blokStatementStatements][1][A_expressionStatementExpression],
+				fun[ast.functionLiteralBody][ast.blokStatementStatements][1][ast.expressionStatementExpression],
 				"x",
 				"+",
 				"y",
@@ -270,9 +270,9 @@ describe("A parser", function()
 			ut.forEachTests(tests, 2, function(input, expectedParams)
 				local program = ut.createProgram(input)
 				local fun = ut.getExpression(program)
-				assert.are.same(utils.len(expectedParams), utils.len(fun[A_functionLiteralParameters]))
+				assert.are.same(utils.len(expectedParams), utils.len(fun[ast.functionLiteralParameters]))
 				utils.forEachIndexed(expectedParams, function(i, param)
-					ut.assertLiteralExpression(fun[A_functionLiteralParameters][i], param, assert)
+					ut.assertLiteralExpression(fun[ast.functionLiteralParameters][i], param, assert)
 				end)
 			end)
 		end)
@@ -281,8 +281,8 @@ describe("A parser", function()
 			local program = ut.createProgram(input)
 			ut.countStatements(1, program, assert)
 			local exp = ut.getExpression(program)
-			ut.assertIdentifier(exp[A_callExpressionExpression], "add", assert)
-			local arguments = exp[A_callExpressionArguments]
+			ut.assertIdentifier(exp[ast.callExpressionExpression], "add", assert)
+			local arguments = exp[ast.callExpressionArguments]
 			assert.are.same(3, utils.len(arguments))
 			ut.assertLiteralExpression(arguments[1], 1, assert)
 			ut.assertInfixExpression(arguments[2], 2, "*", 3, assert)
@@ -292,13 +292,13 @@ describe("A parser", function()
 			local input = '"hello world";'
 			local program = ut.createProgram(input)
 			ut.countStatements(1, program, assert)
-			assert.are.same("hello world", ut.getExpression(program)[A_literalValue])
+			assert.are.same("hello world", ut.getExpression(program)[ast.literalValue])
 		end)
 		it("array literal", function()
 			local input = "[1, 2 * 2, 3 + 3]"
 			local program = ut.createProgram(input)
 			local array = ut.getExpression(program)
-			local elements = array[A_arrayLiteralElements]
+			local elements = array[ast.arrayLiteralElements]
 			ut.assertIntegerLiteral(elements[1], 1, assert)
 			ut.assertInfixExpression(elements[2], 2, "*", 2, assert)
 			ut.assertInfixExpression(elements[3], 3, "+", 3, assert)
@@ -307,17 +307,17 @@ describe("A parser", function()
 			local input = "myArray[1 + 1]"
 			local program = ut.createProgram(input)
 			local index = ut.getExpression(program)
-			ut.assertIdentifier(index[A_indexExpessionLeft], "myArray", assert)
-			ut.assertInfixExpression(index[A_indexExpessionIndex], 1, "+", 1, assert)
+			ut.assertIdentifier(index[ast.indexExpessionLeft], "myArray", assert)
+			ut.assertInfixExpression(index[ast.indexExpessionIndex], 1, "+", 1, assert)
 		end)
 		it("hash string keys", function()
 			local input = '{"one": 1, "two": 2, "three": 3}'
 			local program = ut.createProgram(input)
 			local hashLiteral = ut.getExpression(program)
-			assert.are.same(3, utils.len(hashLiteral[A_hashLiteralEntries]))
+			assert.are.same(3, utils.len(hashLiteral[ast.hashLiteralEntries]))
 			local expected = { one = 1, two = 2, three = 3 }
-			for key, value in pairs(hashLiteral[A_hashLiteralEntries]) do
-				local expectedValue = expected[A_toString(key)]
+			for key, value in pairs(hashLiteral[ast.hashLiteralEntries]) do
+				local expectedValue = expected[ast.toString(key)]
 				ut.assertLiteralExpression(value, expectedValue, assert)
 			end
 		end)

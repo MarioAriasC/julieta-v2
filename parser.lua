@@ -1,6 +1,8 @@
-require("lexer")
-require("tokens")
-require("ast")
+local _lexer = require("lexer")
+local tokens = require("tokens")
+local _parser = {}
+local ast = require("ast")
+local utils = require("utils")
 
 local LOWEST = 1
 local EQUALS = 2
@@ -18,17 +20,17 @@ local _peekToken = 4
 
 local function nextToken(p)
 	p[_curToken] = p[_peekToken]
-	p[_peekToken] = L_nextToken(p[_lex])
+	p[_peekToken] = _lexer.nextToken(p[_lex])
 end
 
 local function peekTokenIs(p, tokenType)
-	return p[_peekToken][T_tokenType] == tokenType
+	return p[_peekToken][tokens.tokenType] == tokenType
 end
 
 local function peekError(p, tokenType)
 	table.insert(
 		p[_errors],
-		string.format("Expected next token to be %s, got %s instead", tokenType, p[_peekToken][T_tokenType])
+		string.format("Expected next token to be %s, got %s instead", tokenType, p[_peekToken][tokens.tokenType])
 	)
 end
 
@@ -43,7 +45,7 @@ local function expectPeek(p, tokenType)
 end
 
 local function curTokenIs(p, tokenType)
-	return p[_curToken][T_tokenType] == tokenType
+	return p[_curToken][tokens.tokenType] == tokenType
 end
 
 -- forward declaration
@@ -53,110 +55,110 @@ local parseBlockStatement
 local parseFunctionParameters
 
 local function prefixParser(tokenType)
-	if tokenType == T_INT then
+	if tokenType == tokens.INT then
 		return function(p)
 			local token = p[_curToken]
-			local value = tonumber(token[T_literal])
+			local value = tonumber(token[tokens.literal])
 			if value ~= nil then
-				return A_IntegerLiteral(token, value)
+				return ast.IntegerLiteral(token, value)
 			end
-			table.insert(p[_errors], string.format("can not parse %s as integer", token[T_literal]))
+			table.insert(p[_errors], string.format("can not parse %s as integer", tokens.getLiteral(token)))
 			return nil
 		end
-	elseif tokenType == T_TRUE or tokenType == T_FALSE then
+	elseif tokenType == tokens.TRUE or tokenType == tokens.FALSE then
 		return function(p)
-			return A_BooleanLiteral(p[_curToken], curTokenIs(p, T_TRUE))
+			return ast.BooleanLiteral(p[_curToken], curTokenIs(p, tokens.TRUE))
 		end
-	elseif tokenType == T_IDENT then
+	elseif tokenType == tokens.IDENT then
 		return function(p)
-			return A_Identifier(p[_curToken], p[_curToken][T_literal])
+			return ast.Identifier(p[_curToken], p[_curToken][tokens.literal])
 		end
-	elseif tokenType == T_BANG or tokenType == T_MINUS then
+	elseif tokenType == tokens.BANG or tokenType == tokens.MINUS then
 		return function(p)
 			local token = p[_curToken]
-			local operator = token[T_literal]
+			local operator = token[tokens.literal]
 			nextToken(p)
 			local right = parseExpression(p, PREFIX)
-			return A_PrefixExpression(token, operator, right)
+			return ast.PrefixExpression(token, operator, right)
 		end
-	elseif tokenType == T_LPAREN then
+	elseif tokenType == tokens.LPAREN then
 		return function(p)
 			nextToken(p)
 			local expression = parseExpression(p, LOWEST)
-			if expectPeek(p, T_RPAREN) then
+			if expectPeek(p, tokens.RPAREN) then
 				return expression
 			end
 			return nil
 		end
-	elseif tokenType == T_LBRACKET then
+	elseif tokenType == tokens.LBRACKET then
 		return function(p)
 			local token = p[_curToken]
-			return A_ArrayLiteral(token, parseExpressionList(p, T_RBRACKET))
+			return ast.ArrayLiteral(token, parseExpressionList(p, tokens.RBRACKET))
 		end
-	elseif tokenType == T_IF then
+	elseif tokenType == tokens.IF then
 		return function(p)
 			local token = p[_curToken]
-			if not expectPeek(p, T_LPAREN) then
+			if not expectPeek(p, tokens.LPAREN) then
 				return nil
 			end
 			nextToken(p)
 			local condition = parseExpression(p, LOWEST)
-			if not expectPeek(p, T_RPAREN) then
+			if not expectPeek(p, tokens.RPAREN) then
 				return nil
 			end
 
-			if not expectPeek(p, T_LBRACE) then
+			if not expectPeek(p, tokens.LBRACE) then
 				return nil
 			end
 
 			local consequence = parseBlockStatement(p)
 			local alternative
-			if peekTokenIs(p, T_ELSE) then
+			if peekTokenIs(p, tokens.ELSE) then
 				nextToken(p)
-				if not expectPeek(p, T_LBRACE) then
+				if not expectPeek(p, tokens.LBRACE) then
 					return nil
 				end
 				alternative = parseBlockStatement(p)
 			end
-			return A_IfExpression(token, condition, consequence, alternative)
+			return ast.IfExpression(token, condition, consequence, alternative)
 		end
-	elseif tokenType == T_FUNCTION then
+	elseif tokenType == tokens.FUNCTION then
 		return function(p)
 			local token = p[_curToken]
-			if not expectPeek(p, T_LPAREN) then
+			if not expectPeek(p, tokens.LPAREN) then
 				return nil
 			end
 
 			local parameters = parseFunctionParameters(p)
-			if not expectPeek(p, T_LBRACE) then
+			if not expectPeek(p, tokens.LBRACE) then
 				return nil
 			end
 			local body = parseBlockStatement(p)
-			return A_FunctionLiteral(token, parameters, body)
+			return ast.FunctionLiteral(token, parameters, body)
 		end
-	elseif tokenType == T_STRING then
+	elseif tokenType == tokens.STRING then
 		return function(p)
-			return A_StringLiteral(p[_curToken], p[_curToken][T_literal])
+			return ast.StringLiteral(p[_curToken], p[_curToken][tokens.literal])
 		end
-	elseif tokenType == T_LBRACE then
+	elseif tokenType == tokens.LBRACE then
 		return function(p)
 			local token = p[_curToken]
 			local entries = {}
-			while not peekTokenIs(p, T_RBRACE) do
+			while not peekTokenIs(p, tokens.RBRACE) do
 				nextToken(p)
 				local key = parseExpression(p, LOWEST)
-				if not expectPeek(p, T_COLON) then
+				if not expectPeek(p, tokens.COLON) then
 					return nil
 				end
 				nextToken(p)
 				local value = parseExpression(p, LOWEST)
 				entries[key] = value
-				if (not peekTokenIs(p, T_RBRACE)) and (not expectPeek(p, T_COMMA)) then
+				if (not peekTokenIs(p, tokens.RBRACE)) and (not expectPeek(p, tokens.COMMA)) then
 					return nil
 				end
 			end
-			if expectPeek(p, T_RBRACE) then
-				return A_HashLiteral(token, entries)
+			if expectPeek(p, tokens.RBRACE) then
+				return ast.HashLiteral(token, entries)
 			end
 			return nil
 		end
@@ -170,36 +172,36 @@ local curPrecedence
 
 local function infixParser(tokenType)
 	if
-		tokenType == T_PLUS
-		or tokenType == T_MINUS
-		or tokenType == T_SLASH
-		or tokenType == T_ASTERISK
-		or tokenType == T_EQ
-		or tokenType == T_NOT_EQ
-		or tokenType == T_LT
-		or tokenType == T_GT
+		tokenType == tokens.PLUS
+		or tokenType == tokens.MINUS
+		or tokenType == tokens.SLASH
+		or tokenType == tokens.ASTERISK
+		or tokenType == tokens.EQ
+		or tokenType == tokens.NOT_EQ
+		or tokenType == tokens.LT
+		or tokenType == tokens.GT
 	then
 		return function(p, left)
 			local token = p[_curToken]
-			local operator = token[T_literal]
+			local operator = token[tokens.literal]
 			local precedence = curPrecedence(p)
 			nextToken(p)
 			local right = parseExpression(p, precedence)
-			return A_InfixExpression(token, left, operator, right)
+			return ast.InfixExpression(token, left, operator, right)
 		end
-	elseif tokenType == T_LPAREN then
+	elseif tokenType == tokens.LPAREN then
 		return function(p, expression)
 			local token = p[_curToken]
-			local arguments = parseExpressionList(p, T_RPAREN)
-			return A_CallExpression(token, expression, arguments)
+			local arguments = parseExpressionList(p, tokens.RPAREN)
+			return ast.CallExpression(token, expression, arguments)
 		end
-	elseif tokenType == T_LBRACKET then
+	elseif tokenType == tokens.LBRACKET then
 		return function(p, left)
 			local token = p[_curToken]
 			nextToken(p)
 			local index = parseExpression(p, LOWEST)
-			if expectPeek(p, T_RBRACKET) then
-				return A_IndexExpression(token, left, index)
+			if expectPeek(p, tokens.RBRACKET) then
+				return ast.IndexExpression(token, left, index)
 			end
 			return nil
 		end
@@ -218,7 +220,7 @@ parseExpressionList = function(p, endTokenType)
 	nextToken(p)
 	table.insert(arguments, parseExpression(p, LOWEST))
 
-	while peekTokenIs(p, T_COMMA) do
+	while peekTokenIs(p, tokens.COMMA) do
 		nextToken(p)
 		nextToken(p)
 		table.insert(arguments, parseExpression(p, LOWEST))
@@ -231,33 +233,33 @@ parseExpressionList = function(p, endTokenType)
 end
 
 local function findPrecedence(tokenType)
-	if tokenType == T_EQ or tokenType == T_NOT_EQ then
+	if tokenType == tokens.EQ or tokenType == tokens.NOT_EQ then
 		return EQUALS
 	end
-	if tokenType == T_LT or tokenType == T_GT then
+	if tokenType == tokens.LT or tokenType == tokens.GT then
 		return LESS_GREATER
 	end
-	if tokenType == T_PLUS or tokenType == T_MINUS then
+	if tokenType == tokens.PLUS or tokenType == tokens.MINUS then
 		return SUM
 	end
-	if tokenType == T_ASTERISK or tokenType == T_SLASH then
+	if tokenType == tokens.ASTERISK or tokenType == tokens.SLASH then
 		return PRODUCT
 	end
-	if tokenType == T_LPAREN then
+	if tokenType == tokens.LPAREN then
 		return CALL
 	end
-	if tokenType == T_LBRACKET then
+	if tokenType == tokens.LBRACKET then
 		return INDEX
 	end
 	return LOWEST
 end
 
 curPrecedence = function(p)
-	return findPrecedence(p[_curToken][T_tokenType])
+	return findPrecedence(p[_curToken][tokens.tokenType])
 end
 
 local function peekPrecedence(p)
-	return findPrecedence(p[_peekToken][T_tokenType])
+	return findPrecedence(p[_peekToken][tokens.tokenType])
 end
 
 local function prefixParserError(p, tokenType)
@@ -265,14 +267,14 @@ local function prefixParserError(p, tokenType)
 end
 
 parseExpression = function(p, precedence)
-	local prefix = prefixParser(p[_curToken][T_tokenType])
+	local prefix = prefixParser(p[_curToken][tokens.tokenType])
 	if prefix == nil then
-		prefixParserError(p, p[_curToken][T_tokenType])
+		prefixParserError(p, p[_curToken][tokens.tokenType])
 		return nil
 	end
 	local left = prefix(p)
-	while (not peekTokenIs(p, T_SEMICOLON)) and precedence < peekPrecedence(p) do
-		local infix = infixParser(p[_peekToken][T_tokenType])
+	while (not peekTokenIs(p, tokens.SEMICOLON)) and precedence < peekPrecedence(p) do
+		local infix = infixParser(p[_peekToken][tokens.tokenType])
 		if infix == nil then
 			return left
 		end
@@ -284,13 +286,13 @@ end
 
 local function parseLetStatement(p)
 	local token = p[_curToken]
-	if not expectPeek(p, T_IDENT) then
+	if not expectPeek(p, tokens.IDENT) then
 		return nil
 	end
 
-	local name = A_Identifier(p[_curToken], p[_curToken][T_literal])
+	local name = ast.Identifier(p[_curToken], p[_curToken][tokens.literal])
 
-	if not expectPeek(p, T_ASSIGN) then
+	if not expectPeek(p, tokens.ASSIGN) then
 		return nil
 	end
 
@@ -298,38 +300,38 @@ local function parseLetStatement(p)
 
 	local value = parseExpression(p, LOWEST)
 
-	if peekTokenIs(p, T_SEMICOLON) then
+	if peekTokenIs(p, tokens.SEMICOLON) then
 		nextToken(p)
 	end
 
-	return A_LetStatement(token, name, value)
+	return ast.LetStatement(token, name, value)
 end
 
 local function parseReturnStatement(p)
 	local token = p[_curToken]
 	nextToken(p)
 	local returnValue = parseExpression(p, LOWEST)
-	while peekTokenIs(p, T_SEMICOLON) do
+	while peekTokenIs(p, tokens.SEMICOLON) do
 		nextToken(p)
 	end
-	return A_ReturnStatement(token, returnValue)
+	return ast.ReturnStatement(token, returnValue)
 end
 
 local function parseExpressionStatement(p)
 	local token = p[_curToken]
 	local expression = parseExpression(p, LOWEST)
-	if peekTokenIs(p, T_SEMICOLON) then
+	if peekTokenIs(p, tokens.SEMICOLON) then
 		nextToken(p)
 	end
-	return A_ExpressionStatement(token, expression)
+	return ast.ExpressionStatement(token, expression)
 end
 
 local function parseStatement(p)
-	local curTokenType = p[_curToken][T_tokenType]
-	if curTokenType == T_LET then
+	local curTokenType = p[_curToken][tokens.tokenType]
+	if curTokenType == tokens.LET then
 		return parseLetStatement(p)
 	end
-	if curTokenType == T_RETURN then
+	if curTokenType == tokens.RETURN then
 		return parseReturnStatement(p)
 	end
 	return parseExpressionStatement(p)
@@ -340,19 +342,19 @@ parseBlockStatement = function(p)
 	local statements = {}
 	nextToken(p)
 
-	while (not curTokenIs(p, T_RBRACE)) and (not curTokenIs(p, T_EOF)) do
+	while (not curTokenIs(p, tokens.RBRACE)) and (not curTokenIs(p, tokens.EOF)) do
 		local statement = parseStatement(p)
 		if statement ~= nil then
 			table.insert(statements, statement)
 		end
 		nextToken(p)
 	end
-	return A_BlockStatement(token, statements)
+	return ast.BlockStatement(token, statements)
 end
 
 parseFunctionParameters = function(p)
 	local parameters = {}
-	if peekTokenIs(p, T_RPAREN) then
+	if peekTokenIs(p, tokens.RPAREN) then
 		nextToken(p)
 		return parameters
 	end
@@ -360,41 +362,43 @@ parseFunctionParameters = function(p)
 	nextToken(p)
 	local token = p[_curToken]
 
-	table.insert(parameters, A_Identifier(token, token[T_literal]))
+	table.insert(parameters, ast.Identifier(token, token[tokens.literal]))
 
-	while peekTokenIs(p, T_COMMA) do
+	while peekTokenIs(p, tokens.COMMA) do
 		nextToken(p)
 		nextToken(p)
 		local innerToken = p[_curToken]
-		table.insert(parameters, A_Identifier(innerToken, innerToken[T_literal]))
+		table.insert(parameters, ast.Identifier(innerToken, innerToken[tokens.literal]))
 	end
 
-	if not expectPeek(p, T_RPAREN) then
+	if not expectPeek(p, tokens.RPAREN) then
 		return nil
 	end
 
 	return parameters
 end
 
-function P_Parser(lexer)
+function _parser.Parser(lexer)
 	local this = { lexer, {}, nil, nil }
 	nextToken(this)
 	nextToken(this)
 	return this
 end
 
-function P_parseProgram(parser)
+function _parser.parseProgram(parser)
 	local statements = {}
-	while parser[_curToken][T_tokenType] ~= T_EOF do
+	while parser[_curToken][tokens.tokenType] ~= tokens.EOF do
 		local statement = parseStatement(parser)
 		if statement ~= nil then
 			table.insert(statements, statement)
 		end
 		nextToken(parser)
 	end
-	return A_Program(statements)
+	return ast.Program(statements)
 end
 
-function P_getErrors(parser)
+function _parser.getErrors(parser)
 	return parser[_errors]
 end
+
+return _parser

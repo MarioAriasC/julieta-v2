@@ -1,29 +1,29 @@
 local utils = require("utils")
-require("lexer")
-require("parser")
-require("ast")
-require("tokens")
+local _lexer = require("lexer")
+local _parser = require("parser")
+local ast = require("ast")
+local tokens = require("tokens")
 require("busted.runner")
 
 local utiltests = {}
 
 local function checkParserErrors(parser)
-	local errors = P_getErrors(parser)
+	local errors = _parser.getErrors(parser)
 	if #errors ~= 0 then
 		error(string.format("parser has %s errors:%s\n", #errors, table.concat(errors, "\n")))
 	end
 end
 
 function utiltests.createProgram(input)
-	local lexer = L_Lexer(input)
-	local parser = P_Parser(lexer)
-	local program = P_parseProgram(parser)
+	local lexer = _lexer.Lexer(input)
+	local parser = _parser.Parser(lexer)
+	local program = _parser.parseProgram(parser)
 	checkParserErrors(parser)
 	return program
 end
 
 function utiltests.countStatements(expectedSize, program, assert)
-	local size = #program[A_programStatements]
+	local size = #program[ast.programStatements]
 	assert.are.same(expectedSize, size)
 end
 
@@ -44,13 +44,13 @@ function utiltests.forEachTests(tests, parameterSize, body)
 end
 
 function utiltests.assertLetStatement(statement, expectedIdentifier, assert)
-	assert.are.same("let", statement[A_token][T_literal])
-	assert.are.same(expectedIdentifier, statement[A_letStatementName][A_literalValue])
-	assert.are.same(expectedIdentifier, statement[A_letStatementName][A_token][T_literal])
+	assert.are.same("let", statement[ast.token][tokens.literal])
+	assert.are.same(expectedIdentifier, statement[ast.letStatementName][ast.literalValue])
+	assert.are.same(expectedIdentifier, statement[ast.letStatementName][ast.token][tokens.literal])
 end
 
 function utiltests.assertLiteralExpression(value, expectedValue, assert)
-	-- print(A_toString(value))
+	-- print(ast.toString(value))
 	local expectedType = type(expectedValue)
 	if expectedType == "boolean" then
 		utiltests.assertBoolean(value, expectedValue, assert)
@@ -64,8 +64,8 @@ function utiltests.assertLiteralExpression(value, expectedValue, assert)
 end
 
 local function assertLiteral(expression, expectedValue, assert)
-	assert.are.same(expectedValue, expression[A_literalValue])
-	assert.are.same(tostring(expectedValue), expression[A_token][T_literal])
+	assert.are.same(expectedValue, expression[ast.literalValue])
+	assert.are.same(tostring(expectedValue), expression[ast.token][tokens.literal])
 end
 
 utiltests.assertIntegerLiteral = assertLiteral
@@ -73,13 +73,13 @@ utiltests.assertBoolean = assertLiteral
 utiltests.assertIdentifier = assertLiteral
 
 function utiltests.assertInfixExpression(expression, leftValue, operator, rightValue, assert)
-	utiltests.assertLiteralExpression(expression[A_infixExpressionLeft], leftValue, assert)
-	assert.are.same(operator, expression[A_infixExpressionOperator])
-	utiltests.assertLiteralExpression(expression[A_infixExpressionRight], rightValue, assert)
+	utiltests.assertLiteralExpression(expression[ast.infixExpressionLeft], leftValue, assert)
+	assert.are.same(operator, expression[ast.infixExpressionOperator])
+	utiltests.assertLiteralExpression(expression[ast.infixExpressionRight], rightValue, assert)
 end
 
 function utiltests.getExpression(program)
-	return program[A_programStatements][1][A_expressionStatementExpression]
+	return program[ast.programStatements][1][ast.expressionStatementExpression]
 end
 
 return utiltests
