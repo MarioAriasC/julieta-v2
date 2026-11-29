@@ -321,5 +321,79 @@ describe("eval", function()
 				end
 			end)
 		end)
+		it("array literal", function()
+			local result = eval("[1, 2 * 2, 3 + 3]")
+			assert.are.same(3, utils.len(result[ob.arrayElements]))
+			utils.forEachIndexed({ 1, 4, 6 }, function(i, value)
+				assertIntegerObject(result[ob.arrayElements][i], value)
+			end)
+		end)
+		it("array index expression", function()
+			local test = {
+				{ "[1, 2, 3][0]", 1 },
+				{ "[1, 2, 3][1]", 2 },
+				{ "[1, 2, 3][2]", 3 },
+				{ "let i = 0; [1][i];", 1 },
+				{ "[1, 2, 3][1 + 1];", 3 },
+				{ "let myArray = [1, 2, 3]; myArray[2];", 3 },
+				{ "let myArray = [1, 2, 3]; myArray[0] + myArray[1] + myArray[2];", 6 },
+				{ "let myArray = [1, 2, 3]; let i = myArray[0]; myArray[i]", 2 },
+				{ "[1, 2, 3][3]", nil },
+				{ "[1, 2, 3][-1]", nil },
+			}
+			ut.forEachTests(test, 2, function(input, expected)
+				local evaluated = eval(input)
+				if type(expected) == "number" then
+					assertIntegerObject(evaluated, expected)
+				else
+					assertNilObject(evaluated)
+				end
+			end)
+		end)
+		it("hash literal", function()
+			local input = [[let two = "two";
+    {
+    "one": 10 - 9,
+    two: 1 + 1,
+    "thr" + "ee": 6 / 2,
+    4: 4,
+    true: 5,
+    false: 6
+    }]]
+			local result = eval(input)
+			local expected = {
+				[ob.toString(ob.hashKey(ob.MString("one")))] = 1,
+				[ob.toString(ob.hashKey(ob.MString("two")))] = 2,
+				[ob.toString(ob.hashKey(ob.MString("three")))] = 3,
+				[ob.toString(ob.hashKey(ob.MInteger(4)))] = 4,
+				[ob.toString(ob.hashKey(ob.M_TRUE))] = 5,
+				[ob.toString(ob.hashKey(ob.M_FALSE))] = 6,
+			}
+			assert.are.same(utils.len(result[ob.hashEntries]), utils.len(expected))
+			for key, value in pairs(expected) do
+				local entry = result[ob.hashEntries][key]
+				assert.is_not_nil(entry)
+				assertIntegerObject(entry[ob.hashPairValue], value)
+			end
+		end)
+		it("hash index expressions", function()
+			local tests = {
+				{ '{"foo": 5, "bar": 7}["foo"]', 5 },
+				{ '{"foo": 5}["bar"]', nil },
+				{ 'let key = "foo";{"foo": 5}[key]', 5 },
+				{ '{}["foo"]', nil },
+				{ "{5:5}[5]", 5 },
+				{ "{true:5}[true]", 5 },
+				{ "{false:5}[false]", 5 },
+			}
+			ut.forEachTests(tests, 2, function(input, expected)
+				local evaluated = eval(input)
+				if expected == nil then
+					assertNilObject(evaluated)
+				else
+					assertIntegerObject(evaluated, expected)
+				end
+			end)
+		end)
 	end)
 end)

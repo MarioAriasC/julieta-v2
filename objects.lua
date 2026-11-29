@@ -38,6 +38,7 @@ local STRING = "STRING"
 local _hashType = 3
 local _hashValue = 2
 
+objects.hashValue = 2
 objects.integerValue = 2
 function objects.MInteger(value)
 	return { objects.MIntegerType, value, INTEGER }
@@ -107,6 +108,7 @@ function objects.hashKey(instance)
 	error(string.format("%s is not hashable", objects.toString(instance)))
 end
 
+objects.hashPairValue = 3
 function objects.HashPair(key, value)
 	return { objects.HashPairType, key, value }
 end
@@ -212,8 +214,8 @@ function objects.toString(instance)
 	if classType == objects.MErrorType then
 		return string.format("ERROR: %s", instance[objects.errorMessage])
 	end
-	if classType == objects.MBooleanType or classType == objects.MIntegerType then
-		return string.format("%s", instance[2])
+	if classType == objects.MBooleanType or classType == objects.MIntegerType or classType == objects.MStringType then
+		return string.format("%s", instance[objects.hashValue])
 	end
 	if classType == objects.MReturnValueType then
 		return objects.toString(instance[objects.returnValue])

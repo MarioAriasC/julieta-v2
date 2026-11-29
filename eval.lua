@@ -308,7 +308,7 @@ _eval = function(node, env)
 				end
 				return ob.MError(string.format("unknown operator: -%s", ob.classNames[right[ob_classType]]))
 			end
-			return ob.MError(string.format("Unknown operator : %s%s", operator, right.className)) -- TODO fix
+			return ob.MError(string.format("Unknown operator : %s%s", operator, right.className))
 		end)
 	end
 	if classType == ast.BooleanLiteralType then
@@ -329,15 +329,20 @@ _eval = function(node, env)
 		end
 		local leftType = left[ob_classType]
 		if leftType == ob.MArrayType and index[ob_classType] == ob_MIntegerType then
-			return evalArrayIndexExpression(left.elements, index.value)
+			local indexValue = index[ob.integerValue]
+			local elements = left[ob.arrayElements]
+			if (indexValue < 0) or (indexValue > utils.len(elements) - 1) then
+				return M_NULL
+			end
+			return elements[indexValue + 1]
 		end
 		if leftType == ob.MHashType then
 			if ob.isHashable(index) then
-				local entry = entries[tostring(index:hashKey())]
+				local entry = left[ob.hashEntries][ob.toString(ob.hashKey(index))]
 				if entry == nil then
 					return M_NULL
 				end
-				return entry.value
+				return entry[ob.hashPairValue]
 			end
 			return ob.MError(string.format("unusable as a hash key: %s", ob.classNames[index[ob_classType]]))
 		end
