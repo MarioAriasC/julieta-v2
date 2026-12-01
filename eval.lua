@@ -253,6 +253,9 @@ _eval = function(node, env)
 					envSet(extendEnv, identifier[ast_identifierValue], args[i])
 				end)
 				local evaluated = _eval(fn[ob_functionBody], extendEnv)
+				if evaluated == nil then
+					return nil
+				end
 				if evaluated[ob_classType] == ob_MReturnValueType then
 					return evaluated[ob_returnValue]
 				end
@@ -383,6 +386,9 @@ function eval.eval(program, env)
 	local statements = program[ast_programStatements]
 	for i = 1, #statements do
 		result = _eval(statements[i], env)
+		if result == nil then
+			return nil
+		end
 		if result[ob_classType] == ob_MReturnValueType then
 			return result[ob.returnValue]
 		end

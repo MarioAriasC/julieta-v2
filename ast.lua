@@ -77,8 +77,8 @@ function ast.ReturnStatement(token, returnValue)
 	return { ast.ReturnStatementType, token, returnValue }
 end
 
-local _retrun_statement_value = 3
-ast.returnStatementValue = _retrun_statement_value
+local _return_statement_value = 3
+ast.returnStatementValue = _return_statement_value
 
 ast.ExpressionStatementType = 7
 function ast.ExpressionStatement(token, expression)
@@ -197,39 +197,75 @@ function ast.toString(instance)
 		or classType == ast.StringLiteralType
 	then
 		return instance[_token][tokens.literal]
-	elseif classType == ast.IdentifierType then
+	end
+	if classType == ast.IdentifierType then
 		return instance[_identifier_value]
-	elseif classType == ast.ExpressionStatementType then
+	end
+	if classType == ast.ExpressionStatementType then
 		return ast.toString(instance[_expression])
-	elseif classType == ast.PrefixExpressionType then
+	end
+	if classType == ast.PrefixExpressionType then
 		return string.format("(%s%s)", instance[_prefix_operator], ast.toString(instance[_prefix_right]))
-	elseif classType == ast.ProgramType then
+	end
+	if classType == ast.ProgramType then
 		return table.concat(utils.map(instance[_program_statements], ast.toString), "")
-	elseif classType == ast.InfixExpressionType then
+	end
+	if classType == ast.InfixExpressionType then
 		return string.format(
 			"(%s %s %s)",
 			ast.toString(instance[_infix_left]),
 			instance[_infix_operator],
 			ast.toString(instance[_infix_right])
 		)
-	elseif classType == ast.CallExpressionType then
+	end
+	if classType == ast.CallExpressionType then
 		return string.format(
 			"%s(%s)",
 			ast.toString(instance[_call_expression]),
 			table.concat(utils.map(instance[_call_arguments], ast.toString), ", ")
 		)
-	elseif classType == ast.ArrayLiteralType then
+	end
+	if classType == ast.ArrayLiteralType then
 		return string.format("[%s]", table.concat(utils.map(instance[_array_elements], ast.toString), ", "))
-	elseif classType == ast.IndexExpressionType then
+	end
+	if classType == ast.IndexExpressionType then
 		return string.format("(%s[%s])", ast.toString(instance[_index_left]), ast.toString(instance[_index_index]))
-	elseif classType == ast.BlockStatementType then
+	end
+	if classType == ast.BlockStatementType then
 		if instance[ast.blokStatementStatements] == nil then
 			return ""
 		end
-		return table.concat(utils.map(instance[ast.blokStatementStatements], ast.toString), "")
-	else
-		error(string.format("toString not implemented for type %s", ast.classNames[classType]))
+		return table.concat(utils.map(instance[_block_statements], ast.toString), "")
 	end
+	if classType == ast.IfExpressionType then
+		local alt
+		if instance[_if_alternative] ~= nil then
+			alt = string.format("else %s", ast.toString(instance[_if_alternative]))
+		else
+			alt = ""
+		end
+		return string.format(
+			"if(%s) %s %s",
+			ast.toString(instance[_if_condition]),
+			ast.toString(instance[_if_consequence]),
+			alt
+		)
+	end
+	if classType == ast.ReturnStatementType then
+		return string.format("%s %s", instance[_token][tokens.literal], ast.toString(instance[_return_statement_value]))
+	end
+	if classType == ast.HashLiteralType then
+		return string.format(
+			"{%s}",
+			table.concat(
+				utils.map(utils.keys(instance[_hash_entries]), function(key)
+					return string.format("%s:%s", ast.toString(key), ast.toString(instance[_hash_entries][key]))
+				end),
+				", "
+			)
+		)
+	end
+	error(string.format("toString not implemented for type %s", ast.classNames[classType]))
 end
 
 return ast

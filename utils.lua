@@ -50,4 +50,12 @@ function utils.len(table)
 	return i
 end
 
+function utils.keys(map)
+	local keys = {}
+	for k, v in pairs(map) do
+		table.insert(keys, k)
+	end
+	return keys
+end
+
 return utils

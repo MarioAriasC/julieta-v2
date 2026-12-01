@@ -1,4 +1,5 @@
 local utils = require("utils")
+local ast = require("ast")
 
 local objects = {}
 
@@ -108,6 +109,7 @@ function objects.hashKey(instance)
 	error(string.format("%s is not hashable", objects.toString(instance)))
 end
 
+objects.hashPairKey = 2
 objects.hashPairValue = 3
 function objects.HashPair(key, value)
 	return { objects.HashPairType, key, value }
@@ -207,9 +209,7 @@ objects.builtins = {
 	[restName] = mbuiltin(rest),
 }
 
--- local cjson = require("cjson")
 function objects.toString(instance)
-	-- print(string.format("ob.toString of %s", cjson.encode(instance)))
 	local classType = instance[objects.classType]
 	if classType == objects.MErrorType then
 		return string.format("ERROR: %s", instance[objects.errorMessage])
@@ -231,7 +231,7 @@ function objects.toString(instance)
 		if instance[objects.functionParameters] ~= nil then
 			parameters = ""
 		else
-			parameters = table.concat(utils.map(instance[objects.functionParameters], objects.toString), ", ")
+			parameters = table.concat(utils.map(instance[objects.functionParameters], ast.toString), ", ")
 		end
 		return string.format(
 			[[fn(%s){
@@ -239,13 +239,13 @@ function objects.toString(instance)
     }
     ]],
 			parameters,
-			objects.toString(instance[objects.functionBody])
+			ast.toString(instance[objects.functionBody])
 		)
 	end
 	if classType == objects.MHashType then
 		local elements = {}
 		for key, value in pairs(instance[objects.hashEntries]) do
-			table.insert(elements, string.format("%s:%s", objects.toString(key), objects.toString(value)))
+			table.insert(elements, string.format("%s:%s", key, objects.toString(value)))
 		end
 		return string.format("{%s}", table.concat(elements, ", "))
 	end
@@ -255,7 +255,14 @@ function objects.toString(instance)
 	if classType == objects.MArrayType then
 		return string.format("[%s]", table.concat(utils.map(instance[objects.arrayElements], objects.toString), ", "))
 	end
-	error(string.format("toString not implemented for type %s", objects.classNames[classType]))
+	if classType == objects.HashPairType then
+		return string.format(
+			"{key:%s => value:%s}",
+			objects.toString(instance[objects.hashPairKey]),
+			objects.toString(instance[objects.hashPairValue])
+		)
+	end
+	error(string.format("toString not implemented for type %s, %s", objects.classNames[classType], classType))
 end
 
 return objects
