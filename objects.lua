@@ -223,6 +223,38 @@ function objects.toString(instance)
 	if classType == objects.HashKeyType then
 		return string.format("{hashType:%s => value:%s}", instance[hashKeyType], instance[hashKeyValue])
 	end
+	if classType == objects.MNullType then
+		return "null"
+	end
+	if classType == objects.MFunctionType then
+		local parameters
+		if instance[objects.functionParameters] ~= nil then
+			parameters = ""
+		else
+			parameters = table.concat(utils.map(instance[objects.functionParameters], objects.toString), ", ")
+		end
+		return string.format(
+			[[fn(%s){
+        %s
+    }
+    ]],
+			parameters,
+			objects.toString(instance[objects.functionBody])
+		)
+	end
+	if classType == objects.MHashType then
+		local elements = {}
+		for key, value in pairs(instance[objects.hashEntries]) do
+			table.insert(elements, string.format("%s:%s", objects.toString(key), objects.toString(value)))
+		end
+		return string.format("{%s}", table.concat(elements, ", "))
+	end
+	if classType == objects.MBuiltinFunctionType then
+		return "builtin function"
+	end
+	if classType == objects.MArrayType then
+		return string.format("[%s]", table.concat(utils.map(instance[objects.arrayElements], objects.toString), ", "))
+	end
 	error(string.format("toString not implemented for type %s", objects.classNames[classType]))
 end
 

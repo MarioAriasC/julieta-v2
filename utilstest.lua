@@ -3,7 +3,6 @@ local _lexer = require("lexer")
 local _parser = require("parser")
 local ast = require("ast")
 local tokens = require("tokens")
-require("busted.runner")
 
 local utiltests = {}
 

@@ -62,7 +62,7 @@ local function prefixParser(tokenType)
 			if value ~= nil then
 				return ast.IntegerLiteral(token, value)
 			end
-			table.insert(p[_errors], string.format("can not parse %s as integer", tokens.getLiteral(token)))
+			table.insert(p[_errors], string.format("can not parse %s as integer", token[tokens.literal]))
 			return nil
 		end
 	elseif tokenType == tokens.TRUE or tokenType == tokens.FALSE then

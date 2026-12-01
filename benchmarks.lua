@@ -1,6 +1,6 @@
 local eval = require("eval")
-require("lexer")
-require("parser")
+local _lexer = require("lexer")
+local _parser = require("parser")
 local ob = require("objects")
 
 local function measure(body)
@@ -26,9 +26,9 @@ local function fastInput(size)
 end
 
 local function parse(input)
-	local lexer = L_Lexer(input)
-	local parser = P_Parser(lexer)
-	return P_parseProgram(parser)
+	local lexer = _lexer.Lexer(input)
+	local parser = _parser.Parser(lexer)
+	return _parser.parseProgram(parser)
 end
 
 measure(function()
