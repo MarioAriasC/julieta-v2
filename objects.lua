@@ -21,6 +21,7 @@ objects.classNames = {
 }
 
 objects.MIntegerType = 1
+local integerType = objects.MIntegerType
 objects.MErrorType = 2
 objects.MBooleanType = 3
 objects.MNullType = 4
@@ -42,7 +43,7 @@ local _hashValue = 2
 objects.hashValue = 2
 objects.integerValue = 2
 function objects.MInteger(value)
-	return { objects.MIntegerType, value, INTEGER }
+	return { integerType, value, INTEGER }
 end
 
 objects.errorMessage = 2

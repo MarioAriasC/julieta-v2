@@ -109,6 +109,8 @@ end
 -- forward declaration
 local _eval
 
+local table_insert = table.insert
+
 local function evalExpressions(arguments, env)
 	local args = {}
 	for i = 1, #arguments do
@@ -116,7 +118,7 @@ local function evalExpressions(arguments, env)
 		if isError(evaluated) then
 			return { evaluated }
 		end
-		table.insert(args, evaluated)
+		table_insert(args, evaluated)
 	end
 	return args
 end

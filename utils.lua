@@ -13,8 +13,10 @@ function utils.forEach(array, body)
 	end
 end
 
+local _pairs = pairs
+
 function utils.forEachIndexed(array, body)
-	for k, v in pairs(array) do
+	for k, v in _pairs(array) do
 		body(k, v)
 	end
 end
@@ -36,7 +38,7 @@ end
 
 function utils.map(array, body)
 	local t = {}
-	for k, v in pairs(array) do
+	for k, v in _pairs(array) do
 		t[k] = body(v)
 	end
 	return t
@@ -44,7 +46,7 @@ end
 
 function utils.len(table)
 	local i = 0
-	for _k, _v in pairs(table) do
+	for _k, _v in _pairs(table) do
 		i = i + 1
 	end
 	return i
@@ -52,7 +54,7 @@ end
 
 function utils.keys(map)
 	local keys = {}
-	for k, v in pairs(map) do
+	for k, v in _pairs(map) do
 		table.insert(keys, k)
 	end
 	return keys
