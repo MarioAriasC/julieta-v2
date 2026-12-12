@@ -307,8 +307,8 @@ describe("A parser", function()
 			local input = "myArray[1 + 1]"
 			local program = ut.createProgram(input)
 			local index = ut.getExpression(program)
-			ut.assertIdentifier(index[ast.indexExpessionLeft], "myArray", assert)
-			ut.assertInfixExpression(index[ast.indexExpessionIndex], 1, "+", 1, assert)
+			ut.assertIdentifier(index[ast.indexExpressionLeft], "myArray", assert)
+			ut.assertInfixExpression(index[ast.indexExpressionIndex], 1, "+", 1, assert)
 		end)
 		it("hash string keys", function()
 			local input = '{"one": 1, "two": 2, "three": 3}'

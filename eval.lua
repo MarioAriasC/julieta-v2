@@ -323,18 +323,18 @@ _eval = function(node, env)
 		return ob.MString(node[ast_literalValue])
 	end
 	if classType == ast.IndexExpressionType then
-		local left = _eval(node[ast.indexExpessionLeft], env)
+		local left = _eval(node[ast.indexExpressionLeft], env)
 		if isError(left) then
 			return left
 		end
 
-		local index = _eval(node[ast.indexExpessionIndex], env)
+		local index = _eval(node[ast.indexExpressionIndex], env)
 		if isError(index) then
 			return index
 		end
 		local leftType = left[ob_classType]
 		if leftType == ob.MArrayType and index[ob_classType] == ob_MIntegerType then
-			local indexValue = index[ob.integerValue]
+			local indexValue = index[ob_integerValue]
 			local elements = left[ob.arrayElements]
 			if (indexValue < 0) or (indexValue > utils.len(elements) - 1) then
 				return M_NULL
@@ -392,7 +392,7 @@ function eval.eval(program, env)
 			return nil
 		end
 		if result[ob_classType] == ob_MReturnValueType then
-			return result[ob.returnValue]
+			return result[ob_returnValue]
 		end
 		if result[ob_classType] == ob_MErrorType then
 			return result

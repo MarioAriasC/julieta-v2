@@ -139,8 +139,8 @@ end
 local _index_left = 3
 local _index_index = 4
 
-ast.indexExpessionLeft = _index_left
-ast.indexExpessionIndex = _index_index
+ast.indexExpressionLeft = _index_left
+ast.indexExpressionIndex = _index_index
 
 ast.BlockStatementType = 13
 function ast.BlockStatement(token, statements)

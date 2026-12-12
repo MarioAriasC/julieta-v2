@@ -94,7 +94,7 @@ end
 
 function objects.isHashable(instance)
 	local classType = instance[objects.classType]
-	return classType == objects.MStringType or classType == objects.MIntegerType or classType == objects.MBooleanType
+	return classType == objects.MStringType or classType == integerType or classType == objects.MBooleanType
 end
 
 local hashKeyType = 2
@@ -215,7 +215,7 @@ function objects.toString(instance)
 	if classType == objects.MErrorType then
 		return string.format("ERROR: %s", instance[objects.errorMessage])
 	end
-	if classType == objects.MBooleanType or classType == objects.MIntegerType or classType == objects.MStringType then
+	if classType == objects.MBooleanType or classType == integerType or classType == objects.MStringType then
 		return string.format("%s", instance[objects.hashValue])
 	end
 	if classType == objects.MReturnValueType then
